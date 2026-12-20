@@ -24,8 +24,12 @@ Docker Desktop et Git. Aucun autre outil n'est nécessaire sur le PC.
 
 | Service | Adresse sur le PC | Adresse entre conteneurs |
 |---|---|---|
-| PostgreSQL | `localhost:5433` | `postgres:5432` |
-| MLflow | http://localhost:5000 | `http://mlflow:5000` |
+| PostgreSQL | `127.0.0.1:5433` | `postgres:5432` |
+| Service IA | http://127.0.0.1:8000/docs | `http://ai-service:8000` |
+| MLflow | http://127.0.0.1:5000 | `http://mlflow:5000` |
+
+Utiliser `127.0.0.1` plutôt que `localhost` dans les scripts : sous Windows, `localhost`
+essaie d'abord IPv6, ce qui ajoute environ 2 secondes à chaque requête.
 
 Les bases et leurs mots de passe sont créés au premier démarrage. Modifier ensuite `.env`
 ne change pas les mots de passe déjà enregistrés dans PostgreSQL.

@@ -29,6 +29,18 @@ services:
       retries: 12
     mem_limit: 512m
 
+  ai-service:
+    build:
+      context: ./ai-service
+      target: runtime
+    image: smartvision/ai-service:dev
+    restart: unless-stopped
+    environment:
+      ORT_THREADS: ${AI_ORT_THREADS:-4}
+    ports:
+      - "127.0.0.1:${AI_HOST_PORT:-8000}:8000"
+    mem_limit: 1g
+
   mlflow:
     build: ./infra/mlflow
     image: smartvision/mlflow:3.18.2

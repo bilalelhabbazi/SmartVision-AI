@@ -19,9 +19,19 @@ jobs:
           docker run --rm -v "$PWD:/spec:ro" redocly/cli:2.97.0 lint
           docs/api/backend.openapi.yaml docs/api/ai-service.openapi.yaml
 
+  ai-service:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire l'image de test
+        run: docker build --target test -t smartvision/ai-service:test ai-service
+      - name: Lancer les tests
+        run: docker run --rm --memory 1g smartvision/ai-service:test
+
   socle:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Préparer la configuration de test
