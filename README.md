@@ -1,0 +1,49 @@
+# SmartVision AI
+
+Plateforme d'assistance à la mobilité des personnes malvoyantes : détection d'obstacles
+et alertes vocales. Prototype académique ; il ne remplace ni la canne blanche, ni le
+chien guide, ni un accompagnateur.
+
+## Prérequis
+
+Docker Desktop et Git. Aucun autre outil n'est nécessaire sur le PC.
+
+## Démarrage
+
+1. Copier `.env.example` vers `.env` et remplacer chaque `changeme`.
+2. Lancer les services :
+
+| Besoin | Commande |
+|---|---|
+| Services de base | `docker compose up -d --wait` |
+| Avec MLflow | `docker compose --profile mlops up -d --wait` |
+| Arrêter MLflow seul | `docker compose stop mlflow` |
+| Tout arrêter | `docker compose --profile mlops down` |
+
+`docker compose down -v` supprime aussi les données.
+
+| Service | Adresse sur le PC | Adresse entre conteneurs |
+|---|---|---|
+| PostgreSQL | `localhost:5433` | `postgres:5432` |
+| MLflow | http://localhost:5000 | `http://mlflow:5000` |
+
+Les bases et leurs mots de passe sont créés au premier démarrage. Modifier ensuite `.env`
+ne change pas les mots de passe déjà enregistrés dans PostgreSQL.
+
+## Organisation
+
+| Dossier | Contenu |
+|---|---|
+| `frontend/` | React, caméra, synthèse vocale |
+| `backend/` | Spring Boot |
+| `ai-service/` | FastAPI et YOLO |
+| `training/` | Données, entraînement, évaluation |
+| `dashboard-mlops/` | Streamlit |
+| `infra/` | Configuration des services |
+| `docs/api/` | Contrats d'API, à modifier avant le code |
+
+Vérifier les contrats :
+
+```
+docker run --rm -v "${PWD}:/spec" redocly/cli:2.97.0 lint docs/api/backend.openapi.yaml docs/api/ai-service.openapi.yaml
+```

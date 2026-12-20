@@ -1,0 +1,31 @@
+# Secrets
+.env
+
+# Données et modèles : gérés par DVC et MLflow
+data/*
+!data/.gitkeep
+!data/*.dvc
+!data/.gitignore
+*.pt
+*.onnx
+*_openvino_model/
+runs/
+mlruns/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Java
+target/
+
+# Node
+node_modules/
+dist/
+
+# Éditeurs et système
+.vscode/
+.idea/
+.DS_Store

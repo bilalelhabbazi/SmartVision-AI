@@ -1,0 +1,96 @@
+openapi: 3.1.0
+info:
+  title: SmartVision AI – service IA
+  version: 0.1.0
+  description: |
+    API interne, appelée par le backend uniquement. Seul le flux `/ws/detect`,
+    décrit dans `websocket.md`, est accessible au navigateur.
+servers:
+  - url: http://ai-service:8000
+security: []
+tags:
+  - name: Détection
+  - name: Technique
+paths:
+  /health:
+    get:
+      tags: [Technique]
+      operationId: getHealth
+      summary: État du service
+      responses:
+        "200":
+          description: Modèle chargé, service prêt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, modelVersion]
+                properties:
+                  status: { type: string, enum: [ok] }
+                  modelVersion: { type: string }
+        "503":
+          $ref: "#/components/responses/Error"
+  /detect:
+    post:
+      tags: [Détection]
+      operationId: detectImage
+      summary: Analyser une image
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: JPEG ou PNG, 10 Mo au maximum
+      responses:
+        "200":
+          description: Résultat de l'analyse
+          content:
+            application/json:
+              schema:
+                $ref: "./schemas.yaml#/DetectionResult"
+        "413":
+          $ref: "#/components/responses/Error"
+        "415":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /videos:
+    post:
+      tags: [Détection]
+      operationId: analyzeVideo
+      summary: Mettre une vidéo en file d'attente
+      description: Les résultats sont envoyés au backend par `POST /internal/sessions/{id}/results`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [sessionId, file]
+              properties:
+                sessionId: { type: string, format: uuid }
+                file:
+                  type: string
+                  format: binary
+                  description: MP4 ou WebM, 100 Mo et 2 minutes au maximum
+      responses:
+        "202":
+          description: Traitement accepté
+        "413":
+          $ref: "#/components/responses/Error"
+        "415":
+          $ref: "#/components/responses/Error"
+components:
+  responses:
+    Error:
+      description: Erreur
+      content:
+        application/json:
+          schema:
+            $ref: "./schemas.yaml#/Error"

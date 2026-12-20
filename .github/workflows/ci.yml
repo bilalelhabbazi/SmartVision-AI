@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  contrats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Valider les contrats OpenAPI
+        run: >
+          docker run --rm -v "$PWD:/spec:ro" redocly/cli:2.97.0 lint
+          docs/api/backend.openapi.yaml docs/api/ai-service.openapi.yaml
+
+  socle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparer la configuration de test
+        run: cp .env.example .env
+      - name: Démarrer les services
+        run: docker compose --profile mlops up -d --build --wait --wait-timeout 240
+      - name: Afficher les journaux en cas d'échec
+        if: failure()
+        run: docker compose --profile mlops logs

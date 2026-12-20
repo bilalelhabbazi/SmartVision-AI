@@ -1,0 +1,92 @@
+# Schémas partagés par le backend, le service IA et le frontend.
+Zone:
+  type: string
+  enum: [GAUCHE, CENTRE, DROITE]
+
+RiskLevel:
+  type: string
+  enum: [FAIBLE, MOYEN, ELEVE]
+
+ObstacleClass:
+  type: string
+  enum: [voiture, bus, camion, moto, escalier, velo, poteau, personne, chien, chaise, porte]
+
+Detection:
+  type: object
+  required: [class, confidence, bbox, zone, riskScore, riskLevel]
+  properties:
+    trackId:
+      type: [integer, "null"]
+      description: Identifiant de suivi. Absent ou null pour une image seule.
+    frameNumber:
+      type: [integer, "null"]
+      minimum: 0
+    class:
+      $ref: "#/ObstacleClass"
+    confidence:
+      type: number
+      minimum: 0
+      maximum: 1
+    bbox:
+      type: array
+      description: Boîte en pixels de l'image analysée, dans l'ordre x_min, y_min, x_max, y_max.
+      items:
+        type: number
+        minimum: 0
+      minItems: 4
+      maxItems: 4
+      examples: [[240, 180, 420, 340]]
+    zone:
+      $ref: "#/Zone"
+    riskScore:
+      type: number
+      minimum: 0
+      maximum: 1
+    riskLevel:
+      $ref: "#/RiskLevel"
+
+Alert:
+  type: object
+  required: [message, level]
+  properties:
+    trackId:
+      type: [integer, "null"]
+    message:
+      type: string
+      examples: ["Voiture, devant"]
+    level:
+      $ref: "#/RiskLevel"
+
+DetectionResult:
+  type: object
+  required: [modelVersion, imageWidth, imageHeight, inferenceMs, detections]
+  properties:
+    modelVersion:
+      type: string
+      examples: [yolo11n-pretrained]
+    imageWidth:
+      type: integer
+    imageHeight:
+      type: integer
+    inferenceMs:
+      type: number
+    detections:
+      type: array
+      items:
+        $ref: "#/Detection"
+    alert:
+      oneOf:
+        - $ref: "#/Alert"
+        - type: "null"
+
+Error:
+  type: object
+  required: [code, message]
+  properties:
+    code:
+      type: string
+      examples: [UNSUPPORTED_MEDIA]
+    message:
+      type: string
+      description: Message compréhensible, lu par le lecteur d'écran.
+      examples: ["Format non pris en charge. Utilisez une image JPEG ou PNG."]

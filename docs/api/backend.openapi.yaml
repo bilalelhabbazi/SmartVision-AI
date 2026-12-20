@@ -1,0 +1,355 @@
+openapi: 3.1.0
+info:
+  title: SmartVision AI – backend
+  version: 0.1.0
+  description: API métier appelée par le frontend, et route interne appelée par le service IA.
+servers:
+  - url: http://localhost:8080
+security:
+  - bearer: []
+tags:
+  - name: Authentification
+  - name: Compte
+  - name: Sessions
+  - name: Interne
+paths:
+  /api/auth/register:
+    post:
+      tags: [Authentification]
+      operationId: register
+      summary: Créer un compte
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password]
+              properties:
+                username: { type: string, minLength: 3, maxLength: 50 }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8, maxLength: 72 }
+      responses:
+        "201":
+          description: Compte créé
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/auth/login:
+    post:
+      tags: [Authentification]
+      operationId: login
+      summary: Se connecter
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/Tokens" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /api/auth/refresh:
+    post:
+      tags: [Authentification]
+      operationId: refresh
+      summary: Renouveler le jeton d'accès
+      description: Le jeton de renouvellement est lu dans un cookie HttpOnly.
+      security:
+        - refreshCookie: []
+      responses:
+        "200": { $ref: "#/components/responses/Tokens" }
+        "401": { $ref: "#/components/responses/Error" }
+  /api/auth/logout:
+    post:
+      tags: [Authentification]
+      operationId: logout
+      summary: Se déconnecter et révoquer le jeton de renouvellement
+      security:
+        - refreshCookie: []
+      responses:
+        "204": { description: Déconnecté }
+        "401": { $ref: "#/components/responses/Error" }
+  /api/users/me:
+    get:
+      tags: [Compte]
+      operationId: getMe
+      summary: Consulter son profil
+      responses:
+        "200":
+          description: Profil
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Error" }
+    patch:
+      tags: [Compte]
+      operationId: updateMe
+      summary: Modifier son profil
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: { type: string, minLength: 3, maxLength: 50 }
+      responses:
+        "200":
+          description: Profil modifié
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [Compte]
+      operationId: deleteMe
+      summary: Supprimer son compte et toutes ses données
+      responses:
+        "204": { description: Compte supprimé }
+        "401": { $ref: "#/components/responses/Error" }
+  /api/users/me/preferences:
+    get:
+      tags: [Compte]
+      operationId: getPreferences
+      summary: Consulter ses préférences
+      responses:
+        "200":
+          description: Préférences
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Preferences" }
+        "401": { $ref: "#/components/responses/Error" }
+    put:
+      tags: [Compte]
+      operationId: updatePreferences
+      summary: Remplacer ses préférences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Preferences" }
+      responses:
+        "200":
+          description: Préférences enregistrées
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Preferences" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/sessions:
+    post:
+      tags: [Sessions]
+      operationId: createSession
+      summary: Créer une session d'analyse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { $ref: "#/components/schemas/AnalysisType" }
+      responses:
+        "201":
+          description: Session créée. `streamTicket` est fourni uniquement pour le type LIVE.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session]
+                properties:
+                  session: { $ref: "#/components/schemas/Session" }
+                  streamTicket:
+                    type: string
+                    description: Ticket signé, à usage unique, valable 60 secondes
+        "400": { $ref: "#/components/responses/Error" }
+    get:
+      tags: [Sessions]
+      operationId: listSessions
+      summary: Consulter son historique
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        "200":
+          description: Sessions, de la plus récente à la plus ancienne
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Session" }
+                  total: { type: integer }
+        "401": { $ref: "#/components/responses/Error" }
+  /api/sessions/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/SessionId" }
+    get:
+      tags: [Sessions]
+      operationId: getSession
+      summary: Consulter une session et ses détections
+      responses:
+        "200":
+          description: Détail de la session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionDetail" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [Sessions]
+      operationId: deleteSession
+      summary: Supprimer une session et ses médias
+      responses:
+        "204": { description: Session supprimée }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/sessions/{id}/media:
+    parameters:
+      - { $ref: "#/components/parameters/SessionId" }
+    post:
+      tags: [Sessions]
+      operationId: uploadMedia
+      summary: Importer le fichier et lancer l'analyse
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: Image analysée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionDetail" }
+        "202":
+          description: Vidéo en cours de traitement. Interroger `GET /api/sessions/{id}`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /internal/sessions/{id}/results:
+    parameters:
+      - { $ref: "#/components/parameters/SessionId" }
+    post:
+      tags: [Interne]
+      operationId: pushResults
+      summary: Enregistrer les résultats envoyés par le service IA
+      description: |
+        Une entrée par objet suivi, à son niveau de risque maximal. Un nouvel envoi
+        portant le même `trackId` met à jour l'entrée existante.
+      security:
+        - internalKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, modelVersion, detections, alerts]
+              properties:
+                status: { type: string, enum: [EN_COURS, TERMINEE, ECHEC] }
+                progress: { type: integer, minimum: 0, maximum: 100 }
+                modelVersion: { type: string }
+                avgLatencyMs: { type: number }
+                detections:
+                  type: array
+                  items: { $ref: "./schemas.yaml#/Detection" }
+                alerts:
+                  type: array
+                  items: { $ref: "./schemas.yaml#/Alert" }
+      responses:
+        "204": { description: Résultats enregistrés }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+    refreshCookie: { type: apiKey, in: cookie, name: refresh_token }
+    internalKey: { type: apiKey, in: header, name: X-Internal-Key }
+  parameters:
+    SessionId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Error:
+      description: Erreur
+      content:
+        application/json:
+          schema: { $ref: "./schemas.yaml#/Error" }
+    Tokens:
+      description: Jeton d'accès. Le jeton de renouvellement est placé dans un cookie HttpOnly.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [accessToken, expiresIn]
+            properties:
+              accessToken: { type: string }
+              expiresIn: { type: integer, description: Durée en secondes, examples: [900] }
+  schemas:
+    AnalysisType: { type: string, enum: [IMAGE, VIDEO, LIVE] }
+    User:
+      type: object
+      required: [id, username, email, role]
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [USER, ADMIN, MLOPS] }
+    Preferences:
+      type: object
+      required: [language, speechRate, volume, alertsEnabled, vibrationEnabled, minAlertLevel]
+      properties:
+        language: { type: string, examples: [fr-FR] }
+        speechRate: { type: number, minimum: 0.5, maximum: 2, default: 1 }
+        volume: { type: number, minimum: 0, maximum: 1, default: 1 }
+        alertsEnabled: { type: boolean, default: true }
+        vibrationEnabled: { type: boolean, default: true }
+        minAlertLevel: { $ref: "./schemas.yaml#/RiskLevel" }
+    Session:
+      type: object
+      required: [id, type, status, startedAt, totalDetections]
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: "#/components/schemas/AnalysisType" }
+        status: { type: string, enum: [CREEE, EN_COURS, TERMINEE, ECHEC] }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+        modelVersion: { type: [string, "null"] }
+        startedAt: { type: string, format: date-time }
+        completedAt: { type: [string, "null"], format: date-time }
+        totalDetections: { type: integer }
+    SessionDetail:
+      type: object
+      required: [session, detections, alerts]
+      properties:
+        session: { $ref: "#/components/schemas/Session" }
+        imageWidth: { type: [integer, "null"] }
+        imageHeight: { type: [integer, "null"] }
+        detections:
+          type: array
+          items: { $ref: "./schemas.yaml#/Detection" }
+        alerts:
+          type: array
+          items: { $ref: "./schemas.yaml#/Alert" }
