@@ -21,6 +21,14 @@ class Settings:
     max_upload_bytes: int = _int("MAX_UPLOAD_MB", 10) * 1024 * 1024
     max_image_pixels: int = _int("MAX_IMAGE_MEGAPIXELS", 40) * 1_000_000
     ort_threads: int = _int("ORT_THREADS", 4)
+    # Vidéos
+    max_video_bytes: int = _int("MAX_VIDEO_MB", 100) * 1024 * 1024
+    max_video_seconds: float = _float("MAX_VIDEO_SECONDS", 120)
+    video_sample_fps: float = _float("VIDEO_SAMPLE_FPS", 5)
+    max_pending_videos: int = _int("MAX_PENDING_VIDEOS", 3)
+    # Envoi des résultats au backend (désactivé si vide)
+    backend_url: str = os.environ.get("BACKEND_URL", "").rstrip("/")
+    internal_api_key: str = os.environ.get("INTERNAL_API_KEY", "")
 
 
 settings = Settings()

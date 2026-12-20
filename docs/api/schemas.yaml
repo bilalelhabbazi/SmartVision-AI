@@ -9,7 +9,10 @@ RiskLevel:
 
 ObstacleClass:
   type: string
-  enum: [voiture, bus, camion, moto, escalier, velo, poteau, personne, chien, chaise, porte]
+  description: Liste et signification dans docs/classes.md
+  enum: [voiture, bus, camion, moto, velo, borne_incendie, horodateur, personne, chien,
+         banc, chaise, table, valise, plante, escalier, trou, bordure, poteau, barriere,
+         arbre, poubelle, cone, porte]
 
 Detection:
   type: object
@@ -44,6 +47,9 @@ Detection:
       maximum: 1
     riskLevel:
       $ref: "#/RiskLevel"
+    timeMs:
+      type: integer
+      description: Position dans la vidéo, en millisecondes (vidéo uniquement)
 
 Alert:
   type: object
@@ -56,6 +62,9 @@ Alert:
       examples: ["Voiture, devant"]
     level:
       $ref: "#/RiskLevel"
+    timeMs:
+      type: integer
+      description: Position dans la vidéo, en millisecondes (vidéo uniquement)
 
 DetectionResult:
   type: object
@@ -78,6 +87,48 @@ DetectionResult:
       oneOf:
         - $ref: "#/Alert"
         - type: "null"
+
+VideoJob:
+  type: object
+  description: |
+    Les champs du résultat sont présents une fois le statut TERMINEE. Le même contenu,
+    sans `sessionId` ni `delivered`, est envoyé au backend.
+  required: [sessionId, status, progress]
+  properties:
+    sessionId: { type: string, format: uuid }
+    status: { type: string, enum: [EN_ATTENTE, EN_COURS, TERMINEE, ECHEC] }
+    progress: { type: integer, minimum: 0, maximum: 100 }
+    modelVersion: { type: string }
+    delivered:
+      type: boolean
+      description: Résultats bien transmis au backend
+    error:
+      $ref: "#/Error"
+    imageWidth: { type: integer }
+    imageHeight: { type: integer }
+    durationMs: { type: integer }
+    framesAnalyzed: { type: integer }
+    avgLatencyMs: { type: number }
+    objectCounts:
+      type: object
+      description: Nombre d'objets suivis par classe
+      additionalProperties: { type: integer }
+      examples: [{ "personne": 4, "bus": 1 }]
+    detections:
+      type: array
+      description: Une entrée par objet suivi, au moment où son risque était le plus élevé
+      items:
+        allOf:
+          - $ref: "#/Detection"
+          - type: object
+            properties:
+              firstSeenMs: { type: integer }
+              lastSeenMs: { type: integer }
+    alerts:
+      type: array
+      description: Alertes qui auraient été prononcées, dans l'ordre chronologique
+      items:
+        $ref: "#/Alert"
 
 Error:
   type: object

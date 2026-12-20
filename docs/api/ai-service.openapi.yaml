@@ -81,10 +81,46 @@ paths:
                   description: MP4 ou WebM, 100 Mo et 2 minutes au maximum
       responses:
         "202":
-          description: Traitement accepté
+          description: Vidéo mise en file d'attente
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessionId, status]
+                properties:
+                  sessionId: { type: string, format: uuid }
+                  status: { type: string, enum: [EN_ATTENTE] }
+        "409":
+          $ref: "#/components/responses/Error"
         "413":
           $ref: "#/components/responses/Error"
         "415":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /videos/{sessionId}:
+    get:
+      tags: [Détection]
+      operationId: getVideoJob
+      summary: Suivre l'analyse d'une vidéo
+      description: |
+        Les 50 dernières analyses terminées sont conservées en mémoire, jusqu'au
+        redémarrage du service. Le backend reste la référence pour l'historique.
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: État de l'analyse, et résultat une fois terminée
+          content:
+            application/json:
+              schema:
+                $ref: "./schemas.yaml#/VideoJob"
+        "404":
           $ref: "#/components/responses/Error"
 components:
   responses:
