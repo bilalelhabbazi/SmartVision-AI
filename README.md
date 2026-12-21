@@ -26,6 +26,7 @@ Docker Desktop et Git. Aucun autre outil n'est nécessaire sur le PC.
 | Service | Adresse sur le PC | Adresse entre conteneurs |
 |---|---|---|
 | PostgreSQL | `127.0.0.1:5433` | `postgres:5432` |
+| **Application** | http://localhost:5173 | `http://frontend:8080` |
 | Backend | http://127.0.0.1:8080/swagger-ui.html | `http://backend:8080` |
 | Service IA | http://127.0.0.1:8000/docs | `http://ai-service:8000` |
 | MLflow | http://127.0.0.1:5000 | `http://mlflow:5000` |
@@ -40,7 +41,7 @@ ne change pas les mots de passe déjà enregistrés dans PostgreSQL.
 
 | Dossier | Contenu |
 |---|---|
-| `frontend/` | React, caméra, synthèse vocale |
+| `frontend/` | React : comptes, analyse, voix, historique |
 | `backend/` | Spring Boot : comptes, sessions, historique |
 | `ai-service/` | FastAPI et YOLO |
 | `training/` | Données, entraînement, évaluation |

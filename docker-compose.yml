@@ -68,6 +68,31 @@ services:
       - media-data:/media-data
     mem_limit: 768m
 
+  frontend:
+    build:
+      context: ./frontend
+      target: runtime
+    image: smartvision/frontend:dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FRONTEND_HOST_PORT:-5173}:8080"
+    mem_limit: 128m
+
+  # Développement : la page se met à jour à chaque modification du code
+  frontend-dev:
+    build:
+      context: ./frontend
+      target: dev
+    image: smartvision/frontend:hot
+    profiles: ["dev"]
+    ports:
+      - "127.0.0.1:${FRONTEND_DEV_PORT:-5174}:5173"
+    volumes:
+      - ./frontend/src:/app/src:ro
+      - ./frontend/public:/app/public:ro
+      - ./frontend/index.html:/app/index.html:ro
+    mem_limit: 768m
+
   mlflow:
     build: ./infra/mlflow
     image: smartvision/mlflow:3.18.2

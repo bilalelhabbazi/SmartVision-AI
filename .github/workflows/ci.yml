@@ -37,6 +37,18 @@ jobs:
       - name: Lancer les tests avec PostgreSQL
         run: docker compose -f backend/compose.test.yml run --build --rm tests
 
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire l'image de test
+        run: docker build --target test -t smartvision/frontend:test frontend
+      - name: Lancer les tests
+        run: docker run --rm smartvision/frontend:test
+      - name: Vérifier les types et compiler
+        run: docker build --target build frontend
+
   socle:
     runs-on: ubuntu-latest
     timeout-minutes: 25
