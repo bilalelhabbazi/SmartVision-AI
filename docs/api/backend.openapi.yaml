@@ -232,6 +232,7 @@ paths:
               properties:
                 file: { type: string, format: binary }
       responses:
+        "400": { $ref: "#/components/responses/Error" }
         "200":
           description: Image analysée
           content:
@@ -246,7 +247,26 @@ paths:
         "409": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "415": { $ref: "#/components/responses/Error" }
-        "503": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503":
+          description: Analyse indisponible. La session reste utilisable pour un nouvel essai.
+          content:
+            application/json:
+              schema: { $ref: "./schemas.yaml#/Error" }
+    get:
+      tags: [Sessions]
+      operationId: getMedia
+      summary: Récupérer le fichier importé
+      description: Disponible 30 jours au maximum après l'import.
+      responses:
+        "200":
+          description: Fichier
+          content:
+            image/jpeg: {}
+            image/png: {}
+            video/mp4: {}
+            video/webm: {}
+        "404": { $ref: "#/components/responses/Error" }
   /internal/sessions/{id}/results:
     parameters:
       - { $ref: "#/components/parameters/SessionId" }
@@ -256,7 +276,8 @@ paths:
       summary: Enregistrer les résultats envoyés par le service IA
       description: |
         Une entrée par objet suivi, à son niveau de risque maximal. Un nouvel envoi
-        portant le même `trackId` met à jour l'entrée existante.
+        portant le même `trackId` met à jour l'entrée existante. Les alertes s'ajoutent.
+        Une session terminée ou en échec n'est plus modifiée.
       security:
         - internalKey: []
       requestBody:
@@ -271,6 +292,9 @@ paths:
                 progress: { type: integer, minimum: 0, maximum: 100 }
                 modelVersion: { type: string }
                 avgLatencyMs: { type: number }
+                imageWidth: { type: integer }
+                imageHeight: { type: integer }
+                error: { $ref: "./schemas.yaml#/Error" }
                 detections:
                   type: array
                   items: { $ref: "./schemas.yaml#/Detection" }
@@ -279,6 +303,7 @@ paths:
                   items: { $ref: "./schemas.yaml#/Alert" }
       responses:
         "204": { description: Résultats enregistrés }
+        "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
 components:
@@ -340,6 +365,11 @@ components:
         startedAt: { type: string, format: date-time }
         completedAt: { type: [string, "null"], format: date-time }
         totalDetections: { type: integer }
+        highestRisk:
+          $ref: "./schemas.yaml#/RiskLevel"
+        errorMessage:
+          type: string
+          description: Raison de l'échec, à lire à l'utilisateur (statut ECHEC uniquement)
     SessionDetail:
       type: object
       required: [session, detections, alerts]

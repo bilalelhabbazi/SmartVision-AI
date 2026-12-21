@@ -10,7 +10,8 @@ Docker Desktop et Git. Aucun autre outil n'est nécessaire sur le PC.
 
 ## Démarrage
 
-1. Copier `.env.example` vers `.env` et remplacer chaque `changeme`.
+1. Copier `.env.example` vers `.env` et remplacer chaque `changeme`. Les secrets du
+   backend demandent 32 caractères au minimum ; la commande pour en générer est dans le fichier.
 2. Lancer les services :
 
 | Besoin | Commande |
@@ -25,6 +26,7 @@ Docker Desktop et Git. Aucun autre outil n'est nécessaire sur le PC.
 | Service | Adresse sur le PC | Adresse entre conteneurs |
 |---|---|---|
 | PostgreSQL | `127.0.0.1:5433` | `postgres:5432` |
+| Backend | http://127.0.0.1:8080/swagger-ui.html | `http://backend:8080` |
 | Service IA | http://127.0.0.1:8000/docs | `http://ai-service:8000` |
 | MLflow | http://127.0.0.1:5000 | `http://mlflow:5000` |
 
@@ -39,7 +41,7 @@ ne change pas les mots de passe déjà enregistrés dans PostgreSQL.
 | Dossier | Contenu |
 |---|---|
 | `frontend/` | React, caméra, synthèse vocale |
-| `backend/` | Spring Boot |
+| `backend/` | Spring Boot : comptes, sessions, historique |
 | `ai-service/` | FastAPI et YOLO |
 | `training/` | Données, entraînement, évaluation |
 | `dashboard-mlops/` | Streamlit |

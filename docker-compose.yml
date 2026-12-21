@@ -37,9 +37,36 @@ services:
     restart: unless-stopped
     environment:
       ORT_THREADS: ${AI_ORT_THREADS:-4}
+      BACKEND_URL: http://backend:8080
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Voir .env.example}
     ports:
       - "127.0.0.1:${AI_HOST_PORT:-8000}:8000"
     mem_limit: 1g
+
+  backend:
+    build:
+      context: ./backend
+      target: runtime
+    image: smartvision/backend:dev
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${APP_DB_NAME}
+      DB_USER: ${APP_DB_USER}
+      DB_PASSWORD: ${APP_DB_PASSWORD}
+      AI_SERVICE_URL: http://ai-service:8000
+      JWT_SECRET: ${JWT_SECRET:?Voir .env.example}
+      STREAM_TICKET_SECRET: ${STREAM_TICKET_SECRET:?Voir .env.example}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Voir .env.example}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "127.0.0.1:${BACKEND_HOST_PORT:-8080}:8080"
+    volumes:
+      - media-data:/media-data
+    mem_limit: 768m
 
   mlflow:
     build: ./infra/mlflow
@@ -67,4 +94,5 @@ services:
 
 volumes:
   postgres-data:
+  media-data:
   mlflow-artifacts:

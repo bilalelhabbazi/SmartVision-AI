@@ -1,0 +1,36 @@
+spring:
+  application.name: smartvision-backend
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari.maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate   # le schéma vient uniquement de Flyway
+  jackson.default-property-inclusion: non_null
+  servlet.multipart:
+    max-file-size: 100MB
+    max-request-size: 101MB
+    file-size-threshold: 1MB
+server:
+  port: 8080
+  shutdown: graceful
+  # Lire la fin d'un envoi trop gros, sinon le navigateur voit une coupure au lieu du message
+  tomcat.max-swallow-size: 200MB
+management:
+  endpoints.web.exposure.include: health
+app:
+  jwt-secret: ${JWT_SECRET}
+  stream-ticket-secret: ${STREAM_TICKET_SECRET}
+  internal-api-key: ${INTERNAL_API_KEY}
+  access-token-ttl: 15m
+  refresh-token-ttl: 7d
+  stream-ticket-ttl: 60s
+  cookie-secure: ${COOKIE_SECURE:true}
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+  ai-service-url: ${AI_SERVICE_URL:http://ai-service:8000}
+  media-dir: ${MEDIA_DIR:/media-data}
+  media-retention: 30d
+  max-image-size: 10MB
+  max-video-size: 100MB

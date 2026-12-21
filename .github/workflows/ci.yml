@@ -29,13 +29,21 @@ jobs:
       - name: Lancer les tests
         run: docker run --rm --memory 1g smartvision/ai-service:test
 
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lancer les tests avec PostgreSQL
+        run: docker compose -f backend/compose.test.yml run --build --rm tests
+
   socle:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Préparer la configuration de test
-        run: cp .env.example .env
+        run: sed "s/=changeme$/=$(openssl rand -hex 32)/" .env.example > .env
       - name: Démarrer les services
         run: docker compose --profile mlops up -d --build --wait --wait-timeout 240
       - name: Afficher les journaux en cas d'échec
