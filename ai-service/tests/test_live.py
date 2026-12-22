@@ -1,4 +1,5 @@
 """Caméra en direct : vrai WebSocket, vrai modèle, backend simulé."""
+import asyncio
 import dataclasses
 import io
 import json
@@ -6,6 +7,7 @@ import time
 import uuid
 from pathlib import Path
 
+import anyio
 import jwt
 import pytest
 from fastapi.testclient import TestClient
@@ -52,6 +54,13 @@ def send_frame(ws, frame_id, data):
     ws.send_bytes(data)
 
 
+def wait_for_final(sent, timeout=5):
+    """Le résumé final part après la fermeture : le client ne l'attend pas."""
+    end = time.monotonic() + timeout
+    while not any(p["status"] == "TERMINEE" for _, p in sent) and time.monotonic() < end:
+        time.sleep(0.02)
+
+
 def closed_with(client, code, first=None):
     with client.websocket_connect("/ws/detect") as ws:
         if first is not None:
@@ -71,6 +80,7 @@ def test_flux_complet_alertes_confirmees_et_resume(client, configured):
             send_frame(ws, i, jpeg())
             results.append(ws.receive_json())
         time.sleep(0.5)
+    wait_for_final(configured)
     first, second, third = results
     assert [r["frameId"] for r in results] == [0, 1, 2]
     assert first["type"] == "result" and first["capturedAt"] == "2026-12-21T10:00:00Z"
@@ -88,6 +98,33 @@ def test_flux_complet_alertes_confirmees_et_resume(client, configured):
     assert {d["class"] for d in reported} >= {"bus", "personne"}
     alerts = [a for _, p in configured for a in p["alerts"]]
     assert [a["message"] for a in alerts].count("Bus, devant") == 1    # chaque alerte envoyée une fois
+
+
+def test_resume_final_envoye_meme_si_la_connexion_est_annulee(configured):
+    sid = str(uuid.uuid4())
+
+    class Socket:
+        """Envoie le ticket, puis plus rien."""
+        first = True
+
+        async def accept(self): pass
+        async def send_json(self, data): pass
+        async def close(self, *args): pass
+
+        async def receive(self):
+            if self.first:
+                self.first = False
+                return {"type": "websocket.receive", "text": json.dumps({"type": "auth", "ticket": ticket(sid)})}
+            await asyncio.sleep(60)
+
+    async def scenario():
+        with anyio.move_on_after(0.1):      # annule la tâche pendant le direct
+            await main.live.handle(Socket(), object())
+        await main.live.drain()
+
+    asyncio.run(scenario())
+    assert [(s, p["status"]) for s, p in configured] == [(sid, "TERMINEE")]
+    assert main.live.active == 0
 
 
 def test_ticket_refuse(client):

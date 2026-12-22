@@ -46,6 +46,7 @@ async def lifespan(app: FastAPI):
         app.state.detector = None
         log.exception("Échec du chargement du modèle")
     yield
+    await live.drain()
 
 
 app = FastAPI(title="SmartVision AI – service IA", version="0.1.0", lifespan=lifespan)

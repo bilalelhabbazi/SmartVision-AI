@@ -83,8 +83,15 @@ class LiveSession:
     frames: int = 0
     total_ms: float = 0.0
     size: tuple[int, int] = (0, 0)
+    # L'analyse et les résumés tournent dans des threads différents
+    state_lock: threading.Lock = field(default_factory=threading.Lock)
+    send_lock: threading.Lock = field(default_factory=threading.Lock)
 
     def process(self, image: Image.Image, detector: Detector) -> dict:
+        with self.state_lock:
+            return self._process(image, detector)
+
+    def _process(self, image: Image.Image, detector: Detector) -> dict:
         t = time.monotonic() - self.started
         started = time.perf_counter()
         dets = detector.detect(image, settings.conf_threshold, settings.iou_threshold, settings.max_detections)
@@ -119,6 +126,10 @@ class LiveSession:
 
     def report(self, final: bool) -> dict | None:
         """Résumé pour le backend, ou None si rien n'a changé depuis le précédent."""
+        with self.state_lock:
+            return self._report(final)
+
+    def _report(self, final: bool) -> dict | None:
         if not (self.changed or final):
             return None
         alerts, self.new_alerts, self.changed = self.new_alerts, [], False
@@ -138,15 +149,25 @@ class LiveService:
         self.deliver = deliver          # envoi au backend, remplaçable dans les tests
         self.tickets = TicketRegistry()
         self.active = 0
+        self._closing: set[asyncio.Task] = set()
+
+    def _report_now(self, session: LiveSession, final: bool) -> None:
+        """Un envoi à la fois : le résumé final part toujours après les autres."""
+        with session.send_lock:
+            payload = session.report(final)
+            if payload is not None:
+                self.deliver(session.session_id, payload)
 
     async def _send_report(self, session: LiveSession, final: bool) -> None:
-        payload = session.report(final)
-        if payload is None:
-            return
         try:
-            await run_in_threadpool(self.deliver, session.session_id, payload)
+            await run_in_threadpool(self._report_now, session, final)
         except Exception:
             log.warning("Résumé du direct %s non transmis au backend", session.session_id)
+
+    async def drain(self) -> None:
+        """À l'arrêt du service : attend les résumés finaux en cours d'envoi."""
+        if self._closing:
+            await asyncio.gather(*self._closing, return_exceptions=True)
 
     async def handle(self, ws: WebSocket, detector: Detector | None) -> None:
         await ws.accept()
@@ -182,7 +203,12 @@ class LiveService:
             await self._stream(ws, session, detector)
         finally:
             self.active -= 1
-            await self._send_report(session, final=True)
+            # Tâche séparée : la fermeture de la connexion peut annuler celle-ci,
+            # et sans résumé final la session resterait « EN_COURS » dans le backend.
+            closing = asyncio.create_task(self._send_report(session, final=True))
+            self._closing.add(closing)
+            closing.add_done_callback(self._closing.discard)
+            await asyncio.shield(closing)
             log.info("Direct %s fermé : %d image(s)", session_id, session.frames)
 
     async def _stream(self, ws: WebSocket, session: LiveSession, detector: Detector) -> None:
