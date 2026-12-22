@@ -49,6 +49,16 @@ jobs:
       - name: Vérifier les types et compiler
         run: docker build --target build frontend
 
+  training:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tester la préparation des données
+        run: |
+          docker build --target donnees -t smartvision/training training
+          docker run --rm smartvision/training
+
   socle:
     runs-on: ubuntu-latest
     timeout-minutes: 25

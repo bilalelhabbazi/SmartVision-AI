@@ -40,7 +40,6 @@ l'équipe. Vérifier la licence de chaque jeu avant de l'utiliser.
 | `poubelle` | Poubelle | 0,6 | Should | Poubelles de rue et conteneurs |
 | `barriere` | Barrière | 0,8 | Should | Barrières de chantier ou de sécurité |
 | `cone` | Cône | 0,6 | Should | Cônes et plots de chantier |
-| `arbre` | Arbre | 0,7 | Could | Le tronc et la partie basse, pas la cime |
 | `trou` | Trou | 1,0 | Could | Trous, regards ouverts, affaissements (données rares) |
 
 ### Points d'attention
@@ -54,6 +53,12 @@ l'équipe. Vérifier la licence de chaque jeu avant de l'utiliser.
   faible lumière, intérieur et extérieur.
 - Chaque classe ajoutée demande des données : retirer une classe « Could » plutôt que
   de garder une classe mal apprise.
+
+## Reportée
+
+`arbre` (poids 0,7) n'est pas dans la première version entraînée : les boîtes publiques
+entourent le feuillage ou une forêt entière, alors que le danger est le **tronc**. La classe
+pourra revenir avec des photos de troncs prises par l'équipe. L'identifiant reste dans l'API.
 
 ## Exclues
 

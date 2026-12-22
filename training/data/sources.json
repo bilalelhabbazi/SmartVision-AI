@@ -1,0 +1,20 @@
+[
+  {
+    "id": "3jjdm6rn96", "version": 3, "dossier": "escaliers",
+    "nom": "Stair dataset",
+    "page": "https://data.mendeley.com/datasets/3jjdm6rn96/3",
+    "doi": "10.17632/3jjdm6rn96.3", "licence": "CC BY 4.0"
+  },
+  {
+    "id": "xwhnp82rhk", "version": 1, "dossier": "obstacles",
+    "nom": "Obstacles Avoidance Assistance for Visually Impaired",
+    "page": "https://data.mendeley.com/datasets/xwhnp82rhk/1",
+    "doi": "10.17632/xwhnp82rhk.1", "licence": "CC BY 4.0"
+  },
+  {
+    "id": "m68g3h7p87", "version": 1, "dossier": "navigation",
+    "nom": "Object Detection Dataset : Navigation Assistance for the Visually Impaired People using YOLOv11",
+    "page": "https://data.mendeley.com/datasets/m68g3h7p87/1",
+    "doi": "10.17632/m68g3h7p87.1", "licence": "CC BY 4.0"
+  }
+]

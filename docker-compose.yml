@@ -111,6 +111,17 @@ services:
       - caddy-data:/data
     mem_limit: 128m
 
+  # Démonstration par internet : adresse HTTPS publique et temporaire, seulement avec --profile tunnel.
+  # Toute personne qui a le lien peut ouvrir l'application : arrêter le service après l'essai.
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2
+    profiles: ["tunnel"]
+    depends_on:
+      frontend:
+        condition: service_healthy
+    command: tunnel --no-autoupdate --url http://frontend:8080
+    mem_limit: 128m
+
   mlflow:
     build: ./infra/mlflow
     image: smartvision/mlflow:3.18.2
