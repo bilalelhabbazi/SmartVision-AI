@@ -5,3 +5,5 @@ numpy==2.4.6
 pillow==13.0.0
 python-multipart==0.0.37
 opencv-python-headless==5.1.0.95
+pyjwt==2.15.1
+websockets==17.4

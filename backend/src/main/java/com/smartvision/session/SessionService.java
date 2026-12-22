@@ -73,6 +73,18 @@ public class SessionService {
         return new Created(session.toDto(), type == AnalysisType.LIVE ? tokens.streamTicket(session.getId()) : null);
     }
 
+    /** Nouveau ticket pour reprendre le direct après une coupure : chaque ticket ne sert qu'une fois. */
+    String streamTicket(UUID userId, UUID id) {
+        AnalysisSession session = find(userId, id);
+        if (session.getAnalysisType() != AnalysisType.LIVE) {
+            throw new ApiException(409, "WRONG_TYPE", "Seule une session en direct reçoit un ticket.");
+        }
+        if (session.getStatus().isFinal()) {
+            throw new ApiException(409, "SESSION_CLOSED", "Cette session est terminée. Démarrez-en une nouvelle.");
+        }
+        return tokens.streamTicket(id);
+    }
+
     History history(UUID userId, int page, int size) {
         var found = sessions.findByUserIdOrderByStartedAtDesc(userId, PageRequest.of(page, size));
         return new History(found.map(AnalysisSession::toDto).getContent(), found.getTotalElements());

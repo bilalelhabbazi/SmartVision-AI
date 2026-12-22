@@ -14,6 +14,7 @@ et leur risque, et choisit les alertes vocales. Contrat :
 | Zone, score de risque, niveau, message (cahier des charges, § 5) | `app/analysis.py` |
 | Suivi d'objets et règles d'alerte dans le temps | `app/tracking.py` |
 | Analyse d'une vidéo | `app/video.py` |
+| Caméra en direct (WebSocket `/ws/detect`) | `app/live.py` |
 
 ## Classes
 
@@ -39,6 +40,12 @@ aussitôt. L'analyse se fait en arrière-plan, une vidéo à la fois :
 `GET /videos/{sessionId}` donne la progression puis le résultat. Si `BACKEND_URL` est
 renseigné, le résultat est aussi envoyé au backend (`POST /internal/sessions/{id}/results`).
 
+## Caméra en direct
+
+`/ws/detect` reçoit les images de la caméra du téléphone, une à la fois, avec le même suivi
+et les mêmes règles d'alerte que les vidéos. Il vérifie aussi si l'image est trop sombre ou
+floue. Protocole, codes d'erreur et reprise : [`docs/api/websocket.md`](../docs/api/websocket.md).
+
 ## Commandes
 
 Depuis la racine du dépôt :
@@ -60,6 +67,8 @@ Depuis la racine du dépôt :
 | `VIDEO_SAMPLE_FPS` | 5 | Images analysées par seconde de vidéo |
 | `MAX_PENDING_VIDEOS` | 3 | Vidéos en attente ou en cours avant de refuser |
 | `BACKEND_URL`, `INTERNAL_API_KEY` | vides | Envoi des résultats vidéo au backend |
+| `STREAM_TICKET_SECRET` | vide | Vérifie les tickets du direct (même valeur que le backend) |
+| `MAX_LIVE_STREAMS`, `LIVE_REPORT_SECONDS` | 2, 5 | Flux en direct simultanés, résumé envoyé au backend |
 | `ORT_THREADS` | 4 | Cœurs utilisés par une inférence |
 | `MODEL_PATH`, `MODEL_VERSION` | modèle intégré | Modèle à charger |
 

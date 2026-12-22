@@ -151,6 +151,7 @@ function Result({ detail }: { detail: SessionDetail }) {
           Nouvelle analyse
         </Link>
       </div>
+      {session.type !== 'LIVE' && (
       <MediaView
         detail={detail}
         shown={isVideo ? (selected ? [selected] : []) : detections}
@@ -158,6 +159,7 @@ function Result({ detail }: { detail: SessionDetail }) {
         onTime={onTime}
         onPlay={() => setSelected(null)}
       />
+      )}
       {groups.length > 0 && (
         <section>
           <h2>Obstacles repérés</h2>

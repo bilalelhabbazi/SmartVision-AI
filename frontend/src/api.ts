@@ -122,6 +122,8 @@ export const api = {
   preferences: () => json<Preferences>('GET', '/users/me/preferences'),
   savePreferences: (p: Preferences) => json<Preferences>('PUT', '/users/me/preferences', p),
 
+  createLiveSession: () => json<{ session: Session; streamTicket: string }>('POST', '/sessions', { type: 'LIVE' }),
+  renewTicket: (id: string) => json<{ streamTicket: string }>('POST', `/sessions/${id}/ticket`),
   createSession: async (type: AnalysisType) =>
     (await json<{ session: Session }>('POST', '/sessions', { type })).session,
   async upload(id: string, file: File) {

@@ -12,7 +12,7 @@ from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi import FastAPI, File, Form, Request, UploadFile, WebSocket
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
@@ -21,6 +21,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from .analysis import analyze, choose_alert
 from .config import settings
 from .detector import Detector
+from .live import LiveService
 from .video import VideoError, analyze_video, sniff_video
 
 log = logging.getLogger("ai-service")
@@ -237,3 +238,12 @@ def video_status(session_id: uuid.UUID):
         if job is None:
             raise ApiError(404, "NOT_FOUND", "Aucune vidéo pour cette session.")
         return dict(job)
+
+
+# --- Caméra en direct ---------------------------------------------------------
+live = LiveService(lambda session_id, payload: deliver_results(session_id, payload))
+
+
+@app.websocket("/ws/detect")
+async def live_detect(ws: WebSocket):
+    await live.handle(ws, ws.app.state.detector)

@@ -62,13 +62,18 @@ button:disabled { opacity: .6; cursor: progress; }
 .tile { position: relative; display: flex; flex-direction: column; justify-content: center; gap: .25rem; min-height: 8rem; padding: 1.5rem; border-radius: .75rem; background: var(--raised); border: 2px solid var(--line); cursor: pointer; }
 .tile:hover { border-color: var(--ink); }
 .tile-title { font-size: 1.625rem; font-weight: 750; line-height: 1.2; }
-.tile-capture { color: var(--on-signal); border-color: var(--on-signal); background: var(--signal); min-height: 34vh; justify-content: flex-end; }
-.tile-capture::before { content: ''; flex: 1; min-height: 4.5rem; margin-bottom: .75rem; background: radial-gradient(circle at center, #d9a400 0 .55rem, transparent .6rem) 0 0 / 2.25rem 2.25rem; background-repeat: round; }
-@media not (pointer: coarse) {
-  .tile-capture { display: none; }
-  .tile-capture + .tile { color: var(--on-signal); border-color: var(--on-signal); background: var(--signal); min-height: 14rem; }
-  .tile-capture + .tile::before { content: ''; flex: 1; margin-bottom: .75rem; background: radial-gradient(circle at center, #d9a400 0 .55rem, transparent .6rem) 0 0 / 2.25rem 2.25rem; background-repeat: round; }
-}
+.tile-live { color: var(--on-signal); border-color: var(--on-signal); background: var(--signal); min-height: 34vh; justify-content: flex-end; text-decoration: none; }
+.tile-live::before { content: ''; flex: 1; min-height: 4.5rem; margin-bottom: .75rem; background: radial-gradient(circle at center, #d9a400 0 .55rem, transparent .6rem) 0 0 / 2.25rem 2.25rem; background-repeat: round; }
+.tile-live:hover { border-color: var(--on-signal); }
+.tile-live > span:not(.tile-title) { font-weight: 600; }
+@media not (pointer: coarse) { .tile-capture { display: none; } }
+
+/* Caméra en direct : le bouton principal occupe au moins un tiers de l'écran (§ 10.2) */
+.live-toggle { width: 100%; min-height: 34vh; font-size: clamp(1.75rem, 7vw, 2.5rem); background: var(--signal); color: var(--on-signal); border: 3px solid var(--on-signal); border-radius: .75rem; }
+.live-toggle.live-on { background: var(--raised); color: var(--ink); border-color: var(--ink); }
+.live-toggle:hover { border-color: var(--ink); }
+.live-state { font-size: 1.75rem; font-weight: 750; min-height: 2.7rem; margin: 1.25rem 0; }
+.live-view video { display: block; max-width: 100%; max-height: 60vh; border-radius: .5rem; }
 
 form, fieldset { display: grid; gap: 1.25rem; justify-items: start; }
 fieldset { border: 0; padding: 0; margin: 0; gap: .25rem; }

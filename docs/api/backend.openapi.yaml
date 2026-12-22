@@ -215,6 +215,25 @@ paths:
       responses:
         "204": { description: Session supprimée }
         "404": { $ref: "#/components/responses/Error" }
+  /api/sessions/{id}/ticket:
+    parameters:
+      - { $ref: "#/components/parameters/SessionId" }
+    post:
+      tags: [Sessions]
+      operationId: renewStreamTicket
+      summary: Obtenir un nouveau ticket pour reprendre le direct après une coupure
+      responses:
+        "200":
+          description: Ticket signé, à usage unique, valable 60 secondes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [streamTicket]
+                properties:
+                  streamTicket: { type: string }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /api/sessions/{id}/media:
     parameters:
       - { $ref: "#/components/parameters/SessionId" }

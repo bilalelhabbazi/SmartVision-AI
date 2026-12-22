@@ -34,6 +34,21 @@ Docker Desktop et Git. Aucun autre outil n'est nécessaire sur le PC.
 Utiliser `127.0.0.1` plutôt que `localhost` dans les scripts : sous Windows, `localhost`
 essaie d'abord IPv6, ce qui ajoute environ 2 secondes à chaque requête.
 
+### Démonstration sur téléphone
+
+La caméra du téléphone ne fonctionne qu'en HTTPS. Le profil `telephone` ouvre l'application
+au réseau Wi-Fi local, avec un certificat créé sur le PC :
+
+1. Relever l'adresse IPv4 du PC sur le Wi-Fi avec `ipconfig`, puis la mettre dans `PHONE_HOST`
+   du fichier `.env`.
+2. `docker compose --profile telephone up -d --wait`
+3. Sur le téléphone, connecté au même Wi-Fi, ouvrir `https://<adresse>:8443`. Accepter
+   l'avertissement de sécurité une fois : le certificat n'est pas signé par une autorité publique.
+4. Arrêter après la démonstration : `docker compose stop telephone`.
+
+Si le téléphone n'arrive pas à se connecter, le pare-feu de Windows bloque peut-être le
+port 8443 sur les réseaux publics : passer le Wi-Fi en réseau privé.
+
 Les bases et leurs mots de passe sont créés au premier démarrage. Modifier ensuite `.env`
 ne change pas les mots de passe déjà enregistrés dans PostgreSQL.
 

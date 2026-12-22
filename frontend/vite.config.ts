@@ -9,6 +9,7 @@ export default defineConfig({
     // Les fichiers modifiés sous Windows ne préviennent pas le conteneur : Vite les relit
     watch: { usePolling: true, interval: 500 },
     proxy: {
+      '/ws': { target: process.env.AI_URL ?? 'ws://ai-service:8000', ws: true },
       '/api': {
         target: process.env.API_URL ?? 'http://backend:8080',
         configure: (proxy) => proxy.on('proxyReq', (req) => req.removeHeader('origin')),

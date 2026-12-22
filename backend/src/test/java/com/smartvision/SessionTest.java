@@ -211,6 +211,22 @@ class SessionTest extends ApiTest {
     }
 
     @Test
+    void nouveau_ticket_tant_que_le_direct_n_est_pas_termine() {
+        var a = account();
+        var other = account();
+        String id = session(a, "LIVE");
+        String path = "/api/sessions/" + id + "/ticket";
+        var first = call("POST", path, a.token(), null).json().path("streamTicket").asString();
+        var second = call("POST", path, a.token(), null).json().path("streamTicket").asString();
+        assertThat(first).isNotBlank().isNotEqualTo(second);
+        assertThat(call("POST", path, other.token(), null).status()).isEqualTo(404);
+        assertThat(call("POST", "/api/sessions/" + session(a, "IMAGE") + "/ticket", a.token(), null).status())
+                .isEqualTo(409);
+        push(id, INTERNAL_KEY, results("TERMINEE", "", ""));
+        assertThat(call("POST", path, a.token(), null).json().path("code").asString()).isEqualTo("SESSION_CLOSED");
+    }
+
+    @Test
     void route_interne_protegee() {
         var a = account();
         String id = session(a, "LIVE");

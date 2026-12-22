@@ -1,7 +1,7 @@
 # frontend
 
-Application React + TypeScript : comptes, analyse d'une photo ou d'une vidéo, annonces
-vocales, historique et réglages. La caméra en direct viendra avec le WebSocket du service IA.
+Application React + TypeScript : comptes, caméra en direct, analyse d'une photo ou d'une
+vidéo, annonces vocales, historique et réglages.
 
 ## Commandes
 
@@ -21,13 +21,24 @@ Après un changement de `package.json`, reconstruire l'image.
 | Fichier | Rôle |
 |---|---|
 | `api.ts` | Appels au backend, renouvellement du jeton |
+| `live.ts` | Connexion au service IA pour la caméra en direct |
 | `speech.ts` | Voix et règles d'alerte (cahier des charges, § 5.4) |
 | `results.ts` | Noms des classes, regroupement, phrase prononcée |
 | `state.tsx` | Utilisateur, réglages, annonces |
 | `pages/`, `components/` | Écrans et éléments partagés |
 | `styles.css` | Couleurs et mise en page, modes sombre et clair |
 
-Nginx sert l'application et transmet `/api` au backend : même adresse, donc pas de CORS.
+Nginx sert l'application, transmet `/api` au backend et `/ws` au service IA : même
+adresse, donc pas de CORS.
+
+## Caméra en direct
+
+- Fonctionne seulement en HTTPS (ou sur `localhost`) : voir « Démonstration sur téléphone »
+  dans le README principal.
+- Les images sont réduites à 640 pixels et envoyées une à la fois. Elles ne sont jamais
+  enregistrées : seul le résumé de la session l'est.
+- L'analyse s'arrête quand l'écran se verrouille ou que l'application passe en arrière-plan.
+  L'écran reste allumé pendant l'analyse quand le navigateur le permet.
 
 ## Accessibilité
 
@@ -37,7 +48,8 @@ Nginx sert l'application et transmet `/api` au backend : même adresse, donc pas
 - Les boîtes sur l'image sont masquées au lecteur d'écran ; la liste dit la même chose.
 - Le titre de chaque page reçoit le focus à l'ouverture.
 - Les tests contrôlent chaque écran avec axe. Contraste minimal calculé du texte : 6,7:1.
-- **Reste à faire à la main :** parcours complet avec TalkBack et VoiceOver.
+- **Reste à faire à la main :** parcours complet avec TalkBack et VoiceOver, et la caméra
+  en direct dans la rue avec un vrai téléphone.
 
 ## À savoir
 

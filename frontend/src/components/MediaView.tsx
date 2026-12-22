@@ -4,7 +4,7 @@ import { nameOf } from '../results'
 import type { Detection, SessionDetail } from '../types'
 
 /** Boîtes masquées au lecteur d'écran : la liste des obstacles donne la même information. */
-function Boxes({ width, height, detections }: { width: number; height: number; detections: Detection[] }) {
+export function Boxes({ width, height, detections }: { width: number; height: number; detections: Detection[] }) {
   const unit = Math.max(width, height) / 100
   return (
     <svg className="boxes" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">

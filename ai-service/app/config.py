@@ -29,6 +29,10 @@ class Settings:
     # Envoi des résultats au backend (désactivé si vide)
     backend_url: str = os.environ.get("BACKEND_URL", "").rstrip("/")
     internal_api_key: str = os.environ.get("INTERNAL_API_KEY", "")
+    # Caméra en direct
+    stream_ticket_secret: str = os.environ.get("STREAM_TICKET_SECRET", "")
+    max_live_streams: int = _int("MAX_LIVE_STREAMS", 2)
+    live_report_seconds: float = _float("LIVE_REPORT_SECONDS", 5)
 
 
 settings = Settings()

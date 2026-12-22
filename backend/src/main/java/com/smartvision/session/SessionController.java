@@ -44,6 +44,14 @@ class SessionController {
         return service.create(user.id(), body.type());
     }
 
+    record TicketResponse(String streamTicket) {
+    }
+
+    @PostMapping("/{id}/ticket")
+    TicketResponse ticket(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID id) {
+        return new TicketResponse(service.streamTicket(user.id(), id));
+    }
+
     @GetMapping
     SessionService.History history(@AuthenticationPrincipal CurrentUser user,
                                    @RequestParam(defaultValue = "0") @Min(0) @Max(100_000) int page,

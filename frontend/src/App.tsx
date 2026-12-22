@@ -4,6 +4,7 @@ import { Layout } from './components/Layout'
 import { AuthPage } from './pages/AuthPage'
 import { HistoryPage } from './pages/HistoryPage'
 import { HomePage } from './pages/HomePage'
+import { LivePage } from './pages/LivePage'
 import { SessionPage } from './pages/SessionPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { WelcomePage } from './pages/WelcomePage'
@@ -42,6 +43,7 @@ export function App() {
     <Layout>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/direct" element={<LivePage />} />
         <Route path="/historique" element={<HistoryPage />} />
         <Route path="/analyses/:id" element={<SessionPage />} />
         <Route path="/reglages" element={<SettingsPage />} />

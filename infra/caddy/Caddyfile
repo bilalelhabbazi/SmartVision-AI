@@ -1,0 +1,14 @@
+# Accès HTTPS depuis un téléphone du même réseau Wi-Fi (la caméra exige HTTPS).
+# Certificat créé par l'autorité locale de Caddy : le téléphone affiche un avertissement
+# la première fois, à accepter une seule fois. Démonstration seulement, pas de production.
+{
+	auto_https disable_redirects
+	skip_install_trust
+	# Les navigateurs n'envoient pas de nom (SNI) pour une adresse IP
+	default_sni {$PHONE_HOST}
+}
+
+https://{$PHONE_HOST}:8443 {
+	tls internal
+	reverse_proxy frontend:8080
+}

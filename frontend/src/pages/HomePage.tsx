@@ -1,5 +1,5 @@
 import { type ChangeEvent, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { ApiError, api, errorMessage } from '../api'
 import { PageTitle } from '../components/PageTitle'
 import { useApp } from '../state'
@@ -132,6 +132,10 @@ export function HomePage() {
         </div>
       ) : (
         <div className="tiles">
+          <Link to="/direct" className="tile tile-live">
+            <span className="tile-title">Caméra en direct</span>
+            <span>Annonce les obstacles pendant que vous marchez</span>
+          </Link>
           <Tile kind="IMAGE" capture title="Prendre une photo" detail="Avec l'appareil photo" onPick={pick} />
           <Tile kind="IMAGE" title="Choisir une photo" detail="JPEG ou PNG, 10 Mo au maximum" onPick={pick} />
           <Tile kind="VIDEO" title="Choisir une vidéo" detail="MP4 ou WebM, 2 minutes et 100 Mo au maximum" onPick={pick} />

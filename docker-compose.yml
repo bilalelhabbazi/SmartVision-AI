@@ -39,6 +39,7 @@ services:
       ORT_THREADS: ${AI_ORT_THREADS:-4}
       BACKEND_URL: http://backend:8080
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Voir .env.example}
+      STREAM_TICKET_SECRET: ${STREAM_TICKET_SECRET:?Voir .env.example}
     ports:
       - "127.0.0.1:${AI_HOST_PORT:-8000}:8000"
     mem_limit: 1g
@@ -93,6 +94,23 @@ services:
       - ./frontend/index.html:/app/index.html:ro
     mem_limit: 768m
 
+  # Démonstration sur téléphone : HTTPS ouvert au réseau local, seulement avec --profile telephone
+  telephone:
+    image: caddy:2.10-alpine
+    profiles: ["telephone"]
+    depends_on:
+      frontend:
+        condition: service_healthy
+    environment:
+      # Adresse IPv4 du PC sur le Wi-Fi (voir README, « Démonstration sur téléphone »)
+      PHONE_HOST: ${PHONE_HOST:-localhost}
+    ports:
+      - "${PHONE_PORT:-8443}:8443"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    mem_limit: 128m
+
   mlflow:
     build: ./infra/mlflow
     image: smartvision/mlflow:3.18.2
@@ -121,3 +139,4 @@ volumes:
   postgres-data:
   media-data:
   mlflow-artifacts:
+  caddy-data:
