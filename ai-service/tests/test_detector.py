@@ -1,7 +1,12 @@
+from pathlib import Path
+
 import numpy as np
+import pytest
 from PIL import Image
 
-from app.detector import decode, letterbox, nms
+from app.analysis import Detection
+from app.config import settings
+from app.detector import Detector, DualDetector, decode, letterbox, load_detector, nms
 
 
 def test_nms_garde_la_meilleure_boite_et_les_boites_separees():
@@ -51,3 +56,45 @@ def test_decode_nms_par_classe():
     dets = decode(out, np.array([0, 1]), ["personne", "velo"], 0.25, 0.45, 100,
                   1.0, 0, 0, 640, 640)
     assert sorted(d.cls for d in dets) == ["personne", "velo"]
+
+
+BUS = Path(__file__).parent / "assets" / "bus.jpg"
+
+
+class FakeDetector:
+    def __init__(self, *found, error=None):
+        self.found, self.error = list(found), error
+
+    def detect(self, image, conf, iou, max_det):
+        if self.error:
+            raise self.error
+        return self.found
+
+
+def det(cls, confidence):
+    return Detection(cls, confidence, (0, 0, 10, 10))
+
+
+def test_deux_modeles_reunis_par_confiance():
+    dual = DualDetector(FakeDetector(det("voiture", 0.9), det("banc", 0.3)), FakeDetector(det("escalier", 0.7)))
+    image = Image.new("RGB", (20, 20))
+    assert [d.cls for d in dual.detect(image, 0.25, 0.45, 100)] == ["voiture", "escalier", "banc"]
+    assert [d.cls for d in dual.detect(image, 0.25, 0.45, 2)] == ["voiture", "escalier"]
+
+
+def test_erreur_du_second_modele_signalee():
+    dual = DualDetector(FakeDetector(det("voiture", 0.9)), FakeDetector(error=RuntimeError("panne")))
+    with pytest.raises(RuntimeError, match="panne"):
+        dual.detect(Image.new("RGB", (20, 20)), 0.25, 0.45, 100)
+
+
+def test_vrais_modeles_se_completent():
+    dual = load_detector(settings.model_path, settings.extra_model_path, 2)
+    assert set(dual.extra.class_names) - dual.extra.ignored == {"escalier", "poteau", "porte", "poubelle"}
+    image = Image.open(BUS).convert("RGB")
+    common = [d for d in dual.detect(image, 0.25, 0.45, 100) if d.cls in dual.base.class_names]
+    assert common == dual.base.detect(image, 0.25, 0.45, 100)      # rien en double
+
+
+def test_un_seul_modele_si_le_second_est_desactive():
+    assert isinstance(load_detector(settings.model_path, "", 2), Detector)

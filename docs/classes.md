@@ -6,7 +6,7 @@ de l'API et du fichier `ai-service/app/classes.py`.
 Le poids de danger C entre dans le score de risque (§ 5.3) : 1,0 pour un danger grave
 (chute, choc violent), 0,5 pour un obstacle gênant mais peu dangereux.
 
-## Reconnues dès maintenant (modèle préentraîné COCO)
+## Reconnues par le modèle préentraîné COCO
 
 | Identifiant | Annonce | Poids | Classe critique |
 |---|---|---|---|
@@ -25,7 +25,10 @@ Le poids de danger C entre dans le score de risque (§ 5.3) : 1,0 pour un danger
 | `valise` | Valise | 0,5 | Non |
 | `plante` | Plante (en pot) | 0,5 | Non |
 
-## À apprendre lors du réentraînement
+## Apprises par l'équipe
+
+`escalier`, `poubelle`, `poteau` et `porte` sont reconnues depuis le modèle v1 (les deux dernières encore mal :
+scores dans `ai-service/README.md`). `bordure`, `barriere`, `cone` et `trou` attendent les photos de l'équipe.
 
 Ces classes n'existent pas dans COCO. Elles demandent des images annotées : en partie
 dans Open Images, en partie dans d'autres jeux publics, et surtout dans les photos de

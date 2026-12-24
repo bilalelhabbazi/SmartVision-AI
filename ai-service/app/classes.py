@@ -19,7 +19,7 @@ CLASS_WEIGHTS: dict[str, float] = {
     "table": 0.5,
     "valise": 0.5,
     "plante": 0.5,
-    # À apprendre lors du réentraînement
+    # Apprises par l'équipe (escalier, poteau, porte et poubelle dans le modèle v1)
     "escalier": 1.0,
     "trou": 1.0,
     "bordure": 0.9,

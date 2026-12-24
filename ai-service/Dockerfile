@@ -24,7 +24,8 @@ FROM python:3.11-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     MODEL_PATH=/models/model.onnx \
-    MODEL_VERSION=yolo11n-coco-pretrained
+    EXTRA_MODEL_PATH=/models/smartvision-v1.onnx \
+    MODEL_VERSION=yolo11n-coco+smartvision-v1
 
 WORKDIR /app
 COPY requirements.txt .
@@ -32,6 +33,7 @@ RUN pip install --no-cache-dir -r requirements.txt \
  && useradd --create-home app
 
 COPY --from=export /out/model.onnx /models/model.onnx
+COPY models/smartvision-v1.onnx /models/smartvision-v1.onnx
 COPY app ./app
 
 USER app

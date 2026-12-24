@@ -18,10 +18,27 @@ et leur risque, et choisit les alertes vocales. Contrat :
 
 ## Classes
 
-Le modèle actuel est **YOLO11n préentraîné sur COCO**. Il reconnaît 14 des 23 classes
-du projet : véhicules, vélo, personne, chien, banc, chaise, table, valise, plante,
-borne d'incendie et horodateur. Escalier, poteau, bordure de trottoir, porte et les
-autres arriveront avec le modèle réentraîné. Liste complète : [`docs/classes.md`](../docs/classes.md).
+Deux modèles analysent chaque image en même temps et reconnaissent 18 des 23 classes du projet :
+
+| Modèle | Classes utilisées |
+|---|---|
+| YOLO11n préentraîné sur COCO | véhicules, vélo, personne, chien, banc, chaise, table, valise, plante, borne d'incendie, horodateur |
+| `models/smartvision-v1.onnx`, entraîné par l'équipe | escalier, poteau, porte, poubelle |
+
+Le modèle entraîné connaît aussi les 14 autres classes, mais moins bien : il manque 33 personnes
+proches sur 334, contre 15 pour le premier. Ses réponses pour ces classes sont donc ignorées.
+
+Sur 875 images de test, au seuil de 0,25 (« proche » : au moins 5 % de l'image) :
+
+| Classe | AP50 | Précision | Rappel | Rappel, objets proches |
+|---|---|---|---|---|
+| Escalier | 0,86 | 0,89 | 0,80 | 0,88 |
+| Poubelle | 0,86 | 0,84 | 0,85 | 0,92 |
+| Porte | 0,54 | 0,65 | 0,50 | 0,54 |
+| Poteau | 0,41 | 0,62 | 0,40 | 0,70 |
+
+Durée pour une image (Intel Ultra 7 155H, 2 cœurs par modèle) : environ 120 ms, contre 84 ms
+avec un seul modèle. Liste complète des classes : [`docs/classes.md`](../docs/classes.md).
 
 ## Vidéos
 
@@ -69,8 +86,9 @@ Depuis la racine du dépôt :
 | `BACKEND_URL`, `INTERNAL_API_KEY` | vides | Envoi des résultats vidéo au backend |
 | `STREAM_TICKET_SECRET` | vide | Vérifie les tickets du direct (même valeur que le backend) |
 | `MAX_LIVE_STREAMS`, `LIVE_REPORT_SECONDS` | 2, 5 | Flux en direct simultanés, résumé envoyé au backend |
-| `ORT_THREADS` | 4 | Cœurs utilisés par une inférence |
+| `ORT_THREADS` | 2 | Cœurs utilisés par chaque modèle |
 | `MODEL_PATH`, `MODEL_VERSION` | modèle intégré | Modèle à charger |
+| `EXTRA_MODEL_PATH` | `smartvision-v1.onnx` intégré | Second modèle ; vide pour le désactiver |
 
 ## Mesures (PC de démonstration, CPU)
 

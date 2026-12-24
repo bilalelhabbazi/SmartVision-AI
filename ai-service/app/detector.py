@@ -1,6 +1,8 @@
 """Inférence YOLO avec ONNX Runtime, sans PyTorch."""
 import ast
 import threading
+from collections.abc import Collection
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import onnxruntime as ort
@@ -81,7 +83,8 @@ def decode(output: np.ndarray, class_ids: np.ndarray, class_names: list[str],
 
 
 class Detector:
-    def __init__(self, model_path: str, threads: int):
+    def __init__(self, model_path: str, threads: int, ignored: Collection[str] = ()):
+        """`ignored` : classes du modèle à ne pas renvoyer."""
         options = ort.SessionOptions()
         options.intra_op_num_threads = threads
         options.inter_op_num_threads = 1
@@ -95,6 +98,7 @@ class Detector:
             raise ValueError("Le modèle ne contient aucune classe d'obstacle connue")
         self.class_ids = np.array([i for i, _ in kept])
         self.class_names = [c for _, c in kept]
+        self.ignored = frozenset(ignored)
         self._lock = threading.Lock()   # une inférence à la fois : protège CPU et mémoire
 
     def detect(self, image: Image.Image, conf: float, iou: float, max_det: int) -> list[Detection]:
@@ -102,5 +106,28 @@ class Detector:
         tensor, scale, pad_x, pad_y = letterbox(image, self.size)
         with self._lock:
             output = self.session.run(None, {self.input_name: tensor})[0]
-        return decode(output, self.class_ids, self.class_names, conf, iou, max_det,
-                      scale, pad_x, pad_y, width, height)
+        found = decode(output, self.class_ids, self.class_names, conf, iou, max_det,
+                       scale, pad_x, pad_y, width, height)
+        # Filtrer à la fin : une chaise ignorée ne doit pas devenir un « poteau » peu sûr
+        return [d for d in found if d.cls not in self.ignored]
+
+
+class DualDetector:
+    """Deux modèles en même temps : le second n'apporte que les classes inconnues du premier."""
+
+    def __init__(self, base: Detector, extra: Detector):
+        self.base, self.extra = base, extra
+        self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="modele-2")
+
+    def detect(self, image: Image.Image, conf: float, iou: float, max_det: int) -> list[Detection]:
+        image.load()        # décodage terminé avant de partager l'image entre les deux fils
+        extra = self._pool.submit(self.extra.detect, image, conf, iou, max_det)
+        found = self.base.detect(image, conf, iou, max_det) + extra.result()
+        return sorted(found, key=lambda d: d.confidence, reverse=True)[:max_det]
+
+
+def load_detector(model_path: str, extra_model_path: str, threads: int) -> "Detector | DualDetector":
+    base = Detector(model_path, threads)
+    if not extra_model_path:
+        return base
+    return DualDetector(base, Detector(extra_model_path, threads, ignored=base.class_names))

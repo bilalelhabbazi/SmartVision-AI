@@ -8,6 +8,8 @@ data/*
 !data/.gitignore
 *.pt
 *.onnx
+!ai-service/models/smartvision-v1.onnx
+*.zip
 *_openvino_model/
 runs/
 mlruns/
