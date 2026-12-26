@@ -115,3 +115,38 @@ d'entraînement. YOLO11s et YOLO11m apprennent ensuite sur ce jeu complété ; l
 précision et leur vitesse sur le PC. Les images de test ne sont jamais annotées par le maître.
 
 Essai sans GPU : `docker build --target entrainement -t smartvision/training:cpu training`.
+
+## Suivi des entraînements avec MLflow
+
+Copier le dossier de résultats de Drive (`resultats/<nom>`) dans `data/resultats`, puis, depuis la racine du dépôt :
+
+1. Mesurer la version sur les images de test communes (quelques minutes sans GPU) :
+
+```powershell
+docker run --rm --shm-size 256m -v "${PWD}/data/prepare:/jeu:ro" -v "${PWD}/data/resultats:/r" smartvision/training:cpu python comparer.py /jeu /r v2-s
+```
+
+2. Démarrer MLflow et enregistrer les nouveaux entraînements terminés :
+
+```powershell
+docker compose --profile mlops up -d --wait mlflow
+```
+```powershell
+docker compose --profile mlops run --rm --no-deps -e MLFLOW_TRACKING_URI=http://mlflow:5000 -e GIT_PYTHON_REFRESH=quiet -v "${PWD}/data/resultats:/resultats:ro" -v "${PWD}/training:/training:ro" mlflow python /training/enregistrer.py /resultats --production v2-s
+```
+
+Ouvrir ensuite http://127.0.0.1:5000, choisir « Model training » en haut à gauche, puis l’expérience `smartvision-detection`. L'alias `production` du modèle `smartvision`
+désigne la version utilisée par l'application ; il ne la déploie pas.
+
+**Pour comparer deux versions, utiliser seulement les mesures `test_commun/`.** Les mesures `test_jeu_v1/` et
+`test_jeu_v2/` viennent d'images différentes.
+
+| mAP50, 1 388 objets communs | v1 (YOLO11n) | v2-s (YOLO11s) |
+|---|---|---|
+| Escalier | 0,877 | **0,900** |
+| Poubelle | 0,873 | **0,902** |
+| Porte | 0,536 | 0,538 |
+| Poteau | 0,388 | **0,417** |
+
+Les données de MLflow restent dans les volumes Docker de ce PC : chaque membre de l'équipe relance la commande sur
+le sien. Le jeu et les résultats ne sont pas dans Git.
