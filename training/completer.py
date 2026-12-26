@@ -1,9 +1,11 @@
-"""Ajoute les objets visibles mais non annotés, avec un grand modèle COCO (yolo11x).
+"""Ajoute les objets visibles mais non annotés, avec un grand modèle.
 
-Usage : python completer.py <jeu>
-Les jeux publics n'annotent que leurs propres classes : une personne dans un escalier n'y est pas
-marquée. Sans cette étape, le modèle apprendrait à ignorer les personnes et les voitures.
+Usage : python completer.py <jeu>                       objets COCO, avec yolo11x
+        python completer.py <jeu> --maitre best.pt      nos classes, avec le modèle maître
+Chaque jeu public n'annote que ses propres classes : une bordure dans une photo de poubelle n'y est pas
+marquée. Sans cette étape, le modèle apprendrait à l'ignorer.
 Les annotations existantes ne changent pas ; relancer la commande n'ajoute pas de doublon.
+Le maître ne touche qu'à l'entraînement : val et test gardent des annotations humaines pour nos classes.
 """
 import argparse
 import collections
@@ -11,8 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "data"))
-from coco import NAMES
-from preparer import CLASSES
+from classes_v2 import CLASSES, COCO_NAMES
 
 MIN_CONF = 0.5
 SAME_OBJECT_IOU = 0.5
@@ -43,24 +44,34 @@ def additions(existing: list[tuple], found: list[tuple[str, tuple]]) -> list[tup
     return kept
 
 
+def images_for(dataset: Path, master: bool) -> list[Path]:
+    if master:
+        return sorted(dataset.glob("images/train/*.jpg"))
+    # Les images COCO sont déjà annotées entièrement pour ces classes
+    return sorted(p for p in dataset.glob("images/*/*.jpg") if not p.name.startswith("coco_"))
+
+
 def main() -> None:
     from ultralytics import YOLO
 
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("jeu", type=Path)
     parser.add_argument("--modele", default="yolo11x.pt")
+    parser.add_argument("--maitre", type=Path)
     parser.add_argument("--lot", type=int, default=16)
     args = parser.parse_args()
-    # Les images COCO sont déjà annotées entièrement pour ces classes
-    images = sorted(p for p in args.jeu.glob("images/*/*.jpg") if not p.name.startswith("coco_"))
-    model = YOLO(args.modele)
-    wanted = [i for i, n in model.names.items() if n in NAMES]
+    images = images_for(args.jeu, bool(args.maitre))
+    model = YOLO(args.maitre or args.modele)
+    if args.maitre:
+        names = {i: n for i, n in model.names.items() if n in CLASSES and n not in COCO_NAMES.values()}
+    else:
+        names = {i: COCO_NAMES[n] for i, n in model.names.items() if n in COCO_NAMES}
     added = collections.Counter()
     for start in range(0, len(images), args.lot):
         batch = images[start:start + args.lot]
-        for path, r in zip(batch, model.predict([str(p) for p in batch], conf=MIN_CONF, classes=wanted, verbose=False)):
+        for path, r in zip(batch, model.predict([str(p) for p in batch], conf=MIN_CONF, classes=list(names), verbose=False)):
             label = args.jeu / "labels" / path.parent.name / f"{path.stem}.txt"
-            found = [(NAMES[model.names[int(c)]], tuple(b)) for c, b in zip(r.boxes.cls.tolist(), r.boxes.xyxyn.tolist())]
+            found = [(names[int(c)], tuple(b)) for c, b in zip(r.boxes.cls.tolist(), r.boxes.xyxyn.tolist())]
             new = additions(read(label), found)
             with label.open("a") as f:
                 for cls, (x1, y1, x2, y2) in new:
@@ -68,6 +79,8 @@ def main() -> None:
                     added[cls] += 1
         if start // args.lot % 50 == 0:
             print(f"  {start + len(batch)} / {len(images)}", flush=True)
+    for cache in args.jeu.glob("labels/*.cache"):       # index d'Ultralytics, périmé
+        cache.unlink()
     print("objets ajoutés :", dict(added.most_common()))
 
 

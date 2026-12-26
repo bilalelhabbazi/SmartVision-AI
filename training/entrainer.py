@@ -29,18 +29,18 @@ def train(args, data: Path, run: Path) -> Path:
     return best
 
 
-def evaluate(weights: Path, data: Path, args, run: Path) -> None:
+def evaluate(weights: Path, data: Path, args, run: Path, name: str = "test") -> None:
     from ultralytics import YOLO
 
     m = YOLO(weights).val(data=str(data), split="test", imgsz=args.taille, batch=max(1, args.lot), workers=args.workers,
-                          project=str(run), name="test", exist_ok=True, plots=args.graphiques)
+                          project=str(run), name=name, exist_ok=True, plots=args.graphiques)
     rows = []
     for k, c in enumerate(m.box.ap_class_index):
         p, r, ap50, ap = m.box.class_result(k)
         rows.append((m.names[int(c)], int(m.nt_per_class[int(c)]), *(round(float(v), 3) for v in (p, r, ap50, ap))))
-    with (run / "test_par_classe.csv").open("w", newline="", encoding="utf-8") as f:
+    with (run / f"{name}_par_classe.csv").open("w", newline="", encoding="utf-8") as f:
         csv.writer(f).writerows([("classe", "objets", "precision", "rappel", "mAP50", "mAP50-95"), *rows])
-    print(f"{'classe':16}{'objets':>8}{'précision':>11}{'rappel':>8}{'mAP50':>8}")
+    print(f"\n--- {name} ---\n{'classe':16}{'objets':>8}{'précision':>11}{'rappel':>8}{'mAP50':>8}")
     for name, n, p, r, ap50, _ in rows:
         print(f"{name:16}{n:8}{p:11.3f}{r:8.3f}{ap50:8.3f}")
     print(f"mAP50 moyenne : {m.box.map50:.3f}")
@@ -69,6 +69,14 @@ def main() -> None:
                     encoding="utf-8")
     best = train(args, data, run)
     evaluate(best, data, args, run)
+    # Photos prises à pied dans la rue : le résultat le plus proche de l'usage réel
+    street = sorted(p for s in ("oaodd", "macao") for p in (args.jeu / "images/test").resolve().glob(f"{s}_*.jpg"))
+    if street:
+        (run / "test_rue.txt").write_text("\n".join(map(str, street)))
+        lines = [f"test: {(run / 'test_rue.txt').as_posix()}" if line.startswith("test:") else line
+                 for line in data.read_text(encoding="utf-8").splitlines()]
+        (run / "data_rue.yaml").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        evaluate(best, run / "data_rue.yaml", args, run, "test_rue")
     # Mêmes réglages d'export que ai-service/Dockerfile
     onnx = YOLO(best).export(format="onnx", imgsz=args.taille, opset=17, simplify=True)
     shutil.copy(onnx, run / f"smartvision-{args.nom}.onnx")

@@ -1,7 +1,7 @@
-"""Ajoute des images COCO 2017 au jeu préparé, pour que le modèle garde ses 14 classes actuelles.
+"""Ajoute des images COCO 2017 au jeu : ce sont les seules entièrement annotées pour les 18 classes COCO.
 
 Usage : python data/coco.py <jeu> [--par-classe 1000] [--partie train val]
-À lancer sur Colab, après preparer.py. Seules les images sous licence libre sont prises :
+Seules les images sous licence libre sont prises :
 CC BY, CC BY-SA, sans droits connus, gouvernement américain. Origine : coco.csv.
 """
 import argparse
@@ -17,13 +17,11 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from preparer import CLASSES, clip
+from classes_v2 import CLASSES, COCO_NAMES
+from preparer import clip
 
 SITE = "http://images.cocodataset.org"
 LICENCES = {4: "CC BY 2.0", 5: "CC BY-SA 2.0", 7: "Sans droits connus", 8: "Gouvernement américain"}
-NAMES = {"car": "voiture", "bus": "bus", "truck": "camion", "motorcycle": "moto", "bicycle": "velo",
-         "fire hydrant": "borne_incendie", "parking meter": "horodateur", "person": "personne", "dog": "chien",
-         "bench": "banc", "chair": "chaise", "dining table": "table", "suitcase": "valise", "potted plant": "plante"}
 
 
 def fetch(url: str, headers: dict | None = None) -> bytes:
@@ -74,7 +72,7 @@ def annotations(split: str) -> dict:
 
 def usable(data: dict) -> dict[int, tuple[dict, list]]:
     """Images sous licence libre, avec toutes leurs boîtes utiles. Écarte celles annotées par foule."""
-    ids = {c["id"]: NAMES[c["name"]] for c in data["categories"] if c["name"] in NAMES}
+    ids = {c["id"]: COCO_NAMES[c["name"]] for c in data["categories"] if c["name"] in COCO_NAMES}
     images = {i["id"]: i for i in data["images"] if i["license"] in LICENCES}
     boxes, crowds = collections.defaultdict(list), set()
     for a in data["annotations"]:
@@ -105,12 +103,12 @@ def choose(images: dict, per_class: int) -> list[int]:
     return sorted(chosen)
 
 
-def main() -> None:
+def main(arguments: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("jeu", type=Path)
     parser.add_argument("--par-classe", type=int, default=1000)
     parser.add_argument("--partie", nargs="+", choices=("train", "val"), default=["train", "val"])
-    args = parser.parse_args()
+    args = parser.parse_args(arguments)
     rows = []
     for split in args.partie:
         images = usable(annotations(split))

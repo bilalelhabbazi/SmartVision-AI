@@ -73,16 +73,45 @@ des trous, fait à l'œil, est dans `data/tri_obstacles.json`.
 
 Les quatre dernières classes sont reportées à la version 2 : la version 1 apprend 18 classes.
 
+## Jeu v2 : 26 classes, environ 41 000 images
+
+La v1 (ci-dessus) sert de base ; ses 236 photos « obstacles », d'origine non confirmée, sont retirées.
+
+| Source | Images | Apport | Licence |
+|---|---|---|---|
+| [OAODD](https://zenodo.org/records/21629902), Dana Bo'arat, 2026 | 2 662 | Bordures, trous et plaques, sols carrelés sans escalier | CC BY 4.0 |
+| [Macao](https://zenodo.org/records/7542910), Teng Lai Wong, 2023 | 436 | Potelets (296), barrières de trottoir (1 242) | CC BY 4.0 |
+| [Visual Genome](https://homes.cs.washington.edu/~ranjay/visualgenome/), Krishna et al., 2017 | 3 978, et 758 communes avec COCO | Bordures, cônes, barrières, poubelles, poteaux | Annotations CC BY 4.0, photos Flickr Creative Commons |
+| [COCO 2017](https://cocodataset.org) | 22 288 | Les 18 classes COCO, dont tram, canapé, lit, chat | Photos sous licence libre seulement |
+
+Boîtes des nouvelles classes, toutes parties réunies : barrière 4 012, bordure 2 764, trou 886, cône 829.
+
+Limites : les photos OAODD viennent du même campus et celles de Macao du même quartier, donc les scores
+`test_rue` sont optimistes. « trou » compte aussi les plaques d'égout fermées. Les potelets restent peu
+nombreux. Les photos de l'équipe restent nécessaires pour juger le modèle.
+
+### Reconstruire les ajouts
+
+Placer dans `data/v2-sources` : `OAODD.zip`, `macao.zip` (`fence_dataset_share.zip` renommé),
+`vg_objects.json.zip` et `vg_image_data.json.zip` (`objects.json.zip` et `image_data.json.zip` de Visual Genome). Puis :
+
+```powershell
+docker run --rm -v "${PWD}/data:/data" smartvision/training python data/visual_genome.py /data/v2-sources /data/v2-sources/vg_selection.json
+```
+```powershell
+docker run --rm --memory 5g -v "${PWD}/data:/data" smartvision/training python data/rues.py /data
+```
+```powershell
+docker run --rm -v "${PWD}/data:/data" smartvision/training python data/archiver.py /data
+```
+
 ## Entraîner sur Colab
 
-1. Créer l'archive : `docker run --rm -v "${PWD}/data:/data" smartvision/training python data/archiver.py /data`
-2. La déposer dans un dossier `SmartVision` de Google Drive (environ 1,2 Go).
-3. Ouvrir `colab.ipynb` sur https://colab.research.google.com, choisir un GPU T4 et tout exécuter.
-4. Récupérer `smartvision-v1.onnx` et `test_par_classe.csv`.
+1. Déposer `data/smartvision-ajouts-v2.zip` (487 Mo) dans le dossier `SmartVision` de Google Drive, où se trouve déjà l'archive v1.
+2. Ouvrir `colab_v2.ipynb`, choisir un GPU A100 ou L4 et tout exécuter.
 
-Le notebook ajoute des images COCO sous licence libre (`coco.csv` donne leur origine), puis fait annoter
-par YOLO11x les personnes et véhicules oubliés. Ces annotations automatiques contiennent des erreurs :
-juger le modèle final sur les photos de l'équipe. Les images COCO n'annotent pas les escaliers, poteaux,
-portes et poubelles, ce qui peut baisser un peu le rappel de ces classes.
+Un grand modèle « maître » (YOLO11x) apprend d'abord le jeu, puis annote les objets oubliés dans les images
+d'entraînement. YOLO11s et YOLO11m apprennent ensuite sur ce jeu complété ; le choix se fera selon leur
+précision et leur vitesse sur le PC. Les images de test ne sont jamais annotées par le maître.
 
 Essai sans GPU : `docker build --target entrainement -t smartvision/training:cpu training`.

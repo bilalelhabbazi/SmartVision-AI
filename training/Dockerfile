@@ -1,5 +1,5 @@
 # Préparation des données (léger), puis essai de l'entraînement sans GPU (étape « entrainement »).
-# L'entraînement complet se fait sur Colab : colab.ipynb.
+# L'entraînement complet se fait sur Colab : colab_v2.ipynb.
 FROM python:3.11-slim AS donnees
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN pip install --no-cache-dir numpy==2.4.6 pillow==13.0.0 pytest

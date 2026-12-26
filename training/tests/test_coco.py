@@ -2,8 +2,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "data"))
-from coco import NAMES, choose, usable
-from preparer import CLASSES
+from classes_v2 import CLASSES, COCO_NAMES
+from coco import choose, usable
+from preparer import CLASSES as V1
 
 
 def coco():
@@ -26,5 +27,6 @@ def test_choix_compte_les_images_deja_prises():
     assert choose(usable(coco()), 1) == [1]     # l'image du chien montre aussi une personne
 
 
-def test_noms_connus():
-    assert set(NAMES.values()) == set(CLASSES[:14])
+def test_les_numeros_v1_restent_valables():
+    assert CLASSES[:len(V1)] == V1 and len(set(CLASSES)) == len(CLASSES)
+    assert set(COCO_NAMES.values()) == {*CLASSES[:14], "tram", "canape", "lit", "chat"}

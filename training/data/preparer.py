@@ -23,6 +23,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from classes_v2 import CLASSES as NUMBERS
+
 # Les 14 premières viennent de COCO ; identifiants de docs/classes.md
 CLASSES = ["voiture", "bus", "camion", "moto", "velo", "borne_incendie", "horodateur", "personne", "chien", "banc",
            "chaise", "table", "valise", "plante",
@@ -192,7 +194,7 @@ def write(job) -> None:
         im.thumbnail((MAX_SIDE, MAX_SIDE))
         im.save(image, quality=90)
     label.write_text("".join(
-        f"{CLASSES.index(c)} {(x1 + x2) / 2:.6f} {(y1 + y2) / 2:.6f} {x2 - x1:.6f} {y2 - y1:.6f}\n"
+        f"{NUMBERS.index(c)} {(x1 + x2) / 2:.6f} {(y1 + y2) / 2:.6f} {x2 - x1:.6f} {y2 - y1:.6f}\n"
         for c, x1, y1, x2, y2 in boxes))
 
 
