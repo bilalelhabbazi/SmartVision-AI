@@ -36,7 +36,7 @@ services:
     image: smartvision/ai-service:dev
     restart: unless-stopped
     environment:
-      ORT_THREADS: ${AI_ORT_THREADS:-2}
+      ORT_THREADS: ${AI_ORT_THREADS:-4}
       BACKEND_URL: http://backend:8080
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Voir .env.example}
       STREAM_TICKET_SECRET: ${STREAM_TICKET_SECRET:?Voir .env.example}

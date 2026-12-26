@@ -12,7 +12,7 @@ ObstacleClass:
   description: Liste et signification dans docs/classes.md
   enum: [voiture, bus, camion, moto, velo, borne_incendie, horodateur, personne, chien,
          banc, chaise, table, valise, plante, escalier, trou, bordure, poteau, barriere,
-         arbre, poubelle, cone, porte]
+         arbre, poubelle, cone, porte, tram, canape, lit, chat]
 
 Detection:
   type: object
@@ -72,7 +72,7 @@ DetectionResult:
   properties:
     modelVersion:
       type: string
-      examples: [yolo11n-pretrained]
+      examples: [smartvision-v2-s]
     imageWidth:
       type: integer
     imageHeight:

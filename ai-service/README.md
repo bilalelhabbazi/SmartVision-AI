@@ -18,27 +18,27 @@ et leur risque, et choisit les alertes vocales. Contrat :
 
 ## Classes
 
-Deux modèles analysent chaque image en même temps et reconnaissent 18 des 23 classes du projet :
+`models/smartvision-v2-s.onnx` (YOLO11s, entraîné par l'équipe : [`training/`](../training/README.md)) reconnaît
+26 des 27 classes du projet, toutes sauf « arbre ». Liste : [`docs/classes.md`](../docs/classes.md).
 
-| Modèle | Classes utilisées |
-|---|---|
-| YOLO11n préentraîné sur COCO | véhicules, vélo, personne, chien, banc, chaise, table, valise, plante, borne d'incendie, horodateur |
-| `models/smartvision-v1.onnx`, entraîné par l'équipe | escalier, poteau, porte, poubelle |
+Mesures au seuil de 0,25 (« proche » : au moins 5 % de l'image). Les images de trottoir viennent des mêmes lieux
+que l'entraînement : ces scores sont optimistes.
 
-Le modèle entraîné connaît aussi les 14 autres classes, mais moins bien : il manque 33 personnes
-proches sur 334, contre 15 pour le premier. Ses réponses pour ces classes sont donc ignorées.
+| Images de test | Classe | AP50 | Précision | Rappel | Objets proches trouvés |
+|---|---|---|---|---|---|
+| Jeu v1 | Escalier | 0,89 | 0,89 | 0,85 | 392 / 430 |
+| Jeu v1 | Poubelle | 0,89 | 0,81 | 0,88 | 109 / 116 |
+| Jeu v1 | Porte | 0,54 | 0,65 | 0,49 | 77 / 141 |
+| Jeu v1 | Poteau | 0,41 | 0,63 | 0,40 | 57 / 77 |
+| Trottoirs | Barrière | 0,86 | 0,76 | 0,89 | 38 / 38 |
+| Trottoirs | Trou ou plaque | 0,79 | 0,77 | 0,80 | 65 / 73 |
+| Trottoirs | Bordure | 0,63 | 0,59 | 0,64 | 52 / 64 |
+| COCO | Personne | 0,83 | 0,83 | 0,77 | 309 / 334 |
+| COCO | Voiture | 0,73 | 0,78 | 0,67 | 41 / 46 |
 
-Sur 875 images de test, au seuil de 0,25 (« proche » : au moins 5 % de l'image) :
-
-| Classe | AP50 | Précision | Rappel | Rappel, objets proches |
-|---|---|---|---|---|
-| Escalier | 0,86 | 0,89 | 0,80 | 0,88 |
-| Poubelle | 0,86 | 0,84 | 0,85 | 0,92 |
-| Porte | 0,54 | 0,65 | 0,50 | 0,54 |
-| Poteau | 0,41 | 0,62 | 0,40 | 0,70 |
-
-Durée pour une image (Intel Ultra 7 155H, 2 cœurs par modèle) : environ 120 ms, contre 84 ms
-avec un seul modèle. Liste complète des classes : [`docs/classes.md`](../docs/classes.md).
+Les cônes (AP50 de 0,47 sur 52 objets) restent mal reconnus. YOLO11s remplace les deux modèles précédents
+(YOLO11n COCO et v1) : précision égale ou meilleure, mais environ 1,5 fois plus lent. OpenVINO sur le
+processeur a été essayé, sans gain. La version v1 reste dans l'historique Git.
 
 ## Vidéos
 
@@ -86,13 +86,12 @@ Depuis la racine du dépôt :
 | `BACKEND_URL`, `INTERNAL_API_KEY` | vides | Envoi des résultats vidéo au backend |
 | `STREAM_TICKET_SECRET` | vide | Vérifie les tickets du direct (même valeur que le backend) |
 | `MAX_LIVE_STREAMS`, `LIVE_REPORT_SECONDS` | 2, 5 | Flux en direct simultanés, résumé envoyé au backend |
-| `ORT_THREADS` | 2 | Cœurs utilisés par chaque modèle |
+| `ORT_THREADS` | 4 | Cœurs utilisés par le modèle |
 | `MODEL_PATH`, `MODEL_VERSION` | modèle intégré | Modèle à charger |
-| `EXTRA_MODEL_PATH` | `smartvision-v1.onnx` intégré | Second modèle ; vide pour le désactiver |
 
 ## Mesures (PC de démonstration, CPU)
 
-Mesures du 20 décembre 2026, service lancé avec Docker Compose :
+Mesures du 20 décembre 2026 avec le premier modèle (YOLO11n), service lancé avec Docker Compose :
 
 | Mesure | Résultat |
 |---|---|

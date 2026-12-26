@@ -13,16 +13,14 @@ def _int(name: str, default: int) -> int:
 
 @dataclass(frozen=True)
 class Settings:
-    model_path: str = os.environ.get("MODEL_PATH", "/models/model.onnx")
-    # Second modèle, pour les classes que le premier ne connaît pas (désactivé si vide)
-    extra_model_path: str = os.environ.get("EXTRA_MODEL_PATH", "/models/smartvision-v1.onnx")
-    model_version: str = os.environ.get("MODEL_VERSION", "yolo11n-coco+smartvision-v1")
+    model_path: str = os.environ.get("MODEL_PATH", "/models/smartvision-v2-s.onnx")
+    model_version: str = os.environ.get("MODEL_VERSION", "smartvision-v2-s")
     conf_threshold: float = _float("CONF_THRESHOLD", 0.25)
     iou_threshold: float = _float("IOU_THRESHOLD", 0.45)
     max_detections: int = _int("MAX_DETECTIONS", 100)
     max_upload_bytes: int = _int("MAX_UPLOAD_MB", 10) * 1024 * 1024
     max_image_pixels: int = _int("MAX_IMAGE_MEGAPIXELS", 40) * 1_000_000
-    ort_threads: int = _int("ORT_THREADS", 2)       # par modèle ; mesuré : 2 est plus rapide que 4 avec deux modèles
+    ort_threads: int = _int("ORT_THREADS", 4)
     # Vidéos
     max_video_bytes: int = _int("MAX_VIDEO_MB", 100) * 1024 * 1024
     max_video_seconds: float = _float("MAX_VIDEO_SECONDS", 120)

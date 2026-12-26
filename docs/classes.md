@@ -6,12 +6,15 @@ de l'API et du fichier `ai-service/app/classes.py`.
 Le poids de danger C entre dans le score de risque (§ 5.3) : 1,0 pour un danger grave
 (chute, choc violent), 0,5 pour un obstacle gênant mais peu dangereux.
 
-## Reconnues par le modèle préentraîné COCO
+Le modèle v2 reconnaît les 26 classes ci-dessous. Scores : `ai-service/README.md`.
+
+## Classes communes avec COCO
 
 | Identifiant | Annonce | Poids | Classe critique |
 |---|---|---|---|
 | `voiture` | Voiture | 1,0 | Oui |
 | `bus` | Bus | 1,0 | Oui |
+| `tram` | Tram ou train | 1,0 | Oui |
 | `camion` | Camion | 1,0 | Oui |
 | `moto` | Moto | 1,0 | Oui |
 | `velo` | Vélo | 0,8 | Oui |
@@ -24,11 +27,13 @@ Le poids de danger C entre dans le score de risque (§ 5.3) : 1,0 pour un danger
 | `table` | Table | 0,5 | Non |
 | `valise` | Valise | 0,5 | Non |
 | `plante` | Plante (en pot) | 0,5 | Non |
+| `canape` | Canapé | 0,5 | Non |
+| `lit` | Lit | 0,5 | Non |
+| `chat` | Chat | 0,5 | Non |
 
-## Apprises par l'équipe
+## Ajoutées par le projet
 
-`escalier`, `poubelle`, `poteau` et `porte` sont reconnues depuis le modèle v1 (les deux dernières encore mal :
-scores dans `ai-service/README.md`). `bordure`, `barriere`, `cone` et `trou` attendent les photos de l'équipe.
+Les poteaux, les portes, les bordures et les cônes sont encore souvent manqués.
 
 Ces classes n'existent pas dans COCO. Elles demandent des images annotées : en partie
 dans Open Images, en partie dans d'autres jeux publics, et surtout dans les photos de
@@ -43,7 +48,7 @@ l'équipe. Vérifier la licence de chaque jeu avant de l'utiliser.
 | `poubelle` | Poubelle | 0,6 | Should | Poubelles de rue et conteneurs |
 | `barriere` | Barrière | 0,8 | Should | Barrières de chantier ou de sécurité |
 | `cone` | Cône | 0,6 | Should | Cônes et plots de chantier |
-| `trou` | Trou | 1,0 | Could | Trous, regards ouverts, affaissements (données rares) |
+| `trou` | Trou ou plaque | 1,0 | Could | Trous, affaissements et plaques d'égout, même fermées : les données publiques ne les séparent pas |
 
 ### Points d'attention
 

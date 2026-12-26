@@ -1,12 +1,12 @@
 """Classes d'obstacles du projet. Liste complète et sources : docs/classes.md."""
 
 # Poids de danger C utilisé dans le score de risque.
-# Toutes les classes cibles sont listées : le modèle préentraîné n'en reconnaît
-# qu'une partie, le modèle réentraîné reconnaîtra les autres.
+# Le modèle v2 les reconnaît toutes, sauf « arbre ».
 CLASS_WEIGHTS: dict[str, float] = {
-    # Reconnues par le modèle préentraîné (COCO)
+    # Classes qui existent dans COCO
     "voiture": 1.0,
     "bus": 1.0,
+    "tram": 1.0,
     "camion": 1.0,
     "moto": 1.0,
     "velo": 0.8,
@@ -19,7 +19,10 @@ CLASS_WEIGHTS: dict[str, float] = {
     "table": 0.5,
     "valise": 0.5,
     "plante": 0.5,
-    # Apprises par l'équipe (escalier, poteau, porte et poubelle dans le modèle v1)
+    "canape": 0.5,
+    "lit": 0.5,
+    "chat": 0.5,
+    # Classes ajoutées par le projet
     "escalier": 1.0,
     "trou": 1.0,
     "bordure": 0.9,
@@ -32,8 +35,8 @@ CLASS_WEIGHTS: dict[str, float] = {
 }
 
 # Noms du modèle -> classes du projet.
-# Le modèle préentraîné utilise les noms COCO en anglais ; le modèle réentraîné
-# utilisera directement les noms du projet. Les autres classes sont ignorées
+# Le modèle entraîné utilise les noms du projet ; les noms anglais permettent de charger
+# aussi un modèle COCO. Les autres classes sont ignorées
 # (les feux et les panneaux sont exclus volontairement : cahier des charges, § 5.1).
 MODEL_NAME_TO_CLASS: dict[str, str] = {
     "person": "personne",
@@ -41,6 +44,7 @@ MODEL_NAME_TO_CLASS: dict[str, str] = {
     "car": "voiture",
     "motorcycle": "moto",
     "bus": "bus",
+    "train": "tram",
     "truck": "camion",
     "fire hydrant": "borne_incendie",
     "parking meter": "horodateur",
@@ -50,6 +54,9 @@ MODEL_NAME_TO_CLASS: dict[str, str] = {
     "dining table": "table",
     "suitcase": "valise",
     "potted plant": "plante",
+    "couch": "canape",
+    "bed": "lit",
+    "cat": "chat",
     **{name: name for name in CLASS_WEIGHTS},
 }
 
@@ -57,6 +64,7 @@ MODEL_NAME_TO_CLASS: dict[str, str] = {
 LABELS: dict[str, tuple[str, str]] = {
     "voiture": ("Voiture", "Voitures"),
     "bus": ("Bus", "Bus"),
+    "tram": ("Tram ou train", "Trams ou trains"),
     "camion": ("Camion", "Camions"),
     "moto": ("Moto", "Motos"),
     "velo": ("Vélo", "Vélos"),
@@ -69,8 +77,11 @@ LABELS: dict[str, tuple[str, str]] = {
     "table": ("Table", "Tables"),
     "valise": ("Valise", "Valises"),
     "plante": ("Plante", "Plantes"),
+    "canape": ("Canapé", "Canapés"),
+    "lit": ("Lit", "Lits"),
+    "chat": ("Chat", "Chats"),
     "escalier": ("Escalier", "Escaliers"),
-    "trou": ("Trou", "Trous"),
+    "trou": ("Trou ou plaque", "Trous ou plaques"),
     "bordure": ("Bordure de trottoir", "Bordures de trottoir"),
     "poteau": ("Poteau", "Poteaux"),
     "barriere": ("Barrière", "Barrières"),

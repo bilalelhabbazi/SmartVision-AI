@@ -20,7 +20,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .analysis import analyze, choose_alert
 from .config import settings
-from .detector import Detector, load_detector
+from .detector import Detector
 from .live import LiveService
 from .video import VideoError, analyze_video, sniff_video
 
@@ -40,8 +40,7 @@ class ApiError(Exception):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
-        app.state.detector = load_detector(
-            settings.model_path, settings.extra_model_path, settings.ort_threads)
+        app.state.detector = Detector(settings.model_path, settings.ort_threads)
         log.info("Modèle chargé : %s", settings.model_version)
     except Exception:
         app.state.detector = None
