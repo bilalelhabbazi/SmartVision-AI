@@ -98,10 +98,13 @@ describe('caméra en direct', () => {
     last().reply(result({ alert: { message: 'Bus, devant', level: 'ELEVE', class: 'bus' } }))
     expect(voice.spoken.at(-1)).toBe('Bus, devant')
     expect(document.querySelectorAll('svg.boxes g')).toHaveLength(1)
-    await waitFor(() => expect(last().frames).toBe(2)) // l'image suivante part après la réponse
+    // après la première réponse, deux images sont en route, jamais plus
+    await waitFor(() => expect(last().frames).toBe(3))
+    await new Promise((r) => setTimeout(r, 300))
+    expect(last().frames).toBe(3)
     voice.finish()
 
-    last().reply(result({ visibility: 'SOMBRE', detections: [] }))
+    last().reply(result({ frameId: 2, visibility: 'SOMBRE', detections: [] }))
     expect(voice.spoken.at(-1)).toBe('Image peu visible')
     voice.finish()
 

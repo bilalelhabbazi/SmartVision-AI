@@ -27,6 +27,7 @@ beforeEach(() => {
   voice.spoken = []
   voice.current = null
   document.documentElement.lang = 'fr' // comme dans index.html
+  document.title = 'SmartVision' // comme dans index.html
   localStorage.clear()
   vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance)
   Object.defineProperty(window, 'speechSynthesis', {

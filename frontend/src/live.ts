@@ -22,20 +22,25 @@ export const NO_RESULT_MS = 2000
 const MAX_SIDE = 640
 const JPEG_QUALITY = 0.7
 const MIN_INTERVAL_MS = 100
+/** Le service garde une image en traitement et une en attente : au-delà, il en perdrait. */
+const MAX_IN_FLIGHT = 2
 
 export function socketUrl(): string {
   return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/detect`
 }
 
 /**
- * Une connexion au service IA. Une seule image à la fois est en route : la suivante part
- * dès la réponse, ce qui donne toujours l'image la plus récente sans accumuler de retard.
+ * Une connexion au service IA. Deux images au plus sont en route, espacées d'un demi
+ * aller-retour : en 4G, attendre chaque réponse diviserait presque par deux le nombre d'images.
  */
 export class LiveConnection {
   private ws: WebSocket
   private canvas = document.createElement('canvas')
   private frameId = 0
-  private sentAt = 0
+  private lastSentAt = 0
+  private latency = 0 // dernier aller-retour, 0 tant qu'il est inconnu
+  private inFlight = new Map<number, number>() // image -> heure d'envoi
+  private encoding = false
   private watchdog: number | undefined
   private next: number | undefined
   private closed = false
@@ -81,17 +86,27 @@ export class LiveConnection {
       this.send()
       return
     }
-    if (msg.type === 'result') {
-      this.onEvent({ kind: 'result', result: msg, latencyMs: performance.now() - this.sentAt })
-    }
-    // Résultat ou image illisible : on envoie la suivante, sans dépasser 10 images par seconde
-    const wait = Math.max(0, MIN_INTERVAL_MS - (performance.now() - this.sentAt))
-    this.next = window.setTimeout(() => this.send(), wait)
+    // Résultat ou image illisible : les réponses arrivent dans l'ordre des envois
+    this.arm()
+    const sentAt = this.inFlight.get(msg.frameId)
+    for (const id of [...this.inFlight.keys()]) if (id <= msg.frameId) this.inFlight.delete(id)
+    if (sentAt !== undefined) this.latency = performance.now() - sentAt
+    if (msg.type === 'result') this.onEvent({ kind: 'result', result: msg, latencyMs: this.latency })
+    this.schedule()
+  }
+
+  /** Programme l'image suivante, sans dépasser 10 images par seconde ni deux images en route. */
+  private schedule() {
+    window.clearTimeout(this.next)
+    if (this.closed || this.encoding || this.inFlight.size >= MAX_IN_FLIGHT) return
+    if (this.inFlight.size > 0 && !this.latency) return // première image : attendre la mesure
+    const interval = Math.max(MIN_INTERVAL_MS, this.latency / MAX_IN_FLIGHT)
+    this.next = window.setTimeout(() => this.send(), Math.max(0, interval - (performance.now() - this.lastSentAt)))
   }
 
   private send() {
     if (this.closed) return
-    this.arm()
+    if (this.inFlight.size === 0) this.arm()
     const { videoWidth: w, videoHeight: h } = this.video
     const ctx = this.canvas.getContext('2d')
     if (!w || !h || !ctx) {
@@ -102,13 +117,17 @@ export class LiveConnection {
     this.canvas.width = Math.round(w * scale)
     this.canvas.height = Math.round(h * scale)
     ctx.drawImage(this.video, 0, 0, this.canvas.width, this.canvas.height)
+    this.encoding = true
     this.canvas.toBlob(
       (blob) => {
+        this.encoding = false
         if (!blob || this.closed || this.ws.readyState !== WebSocket.OPEN) return
-        this.sentAt = performance.now()
+        this.lastSentAt = performance.now()
         this.frameId += 1
+        this.inFlight.set(this.frameId, this.lastSentAt)
         this.ws.send(JSON.stringify({ type: 'frame', frameId: this.frameId, capturedAt: new Date().toISOString() }))
         this.ws.send(blob)
+        this.schedule()
       },
       'image/jpeg',
       JPEG_QUALITY,

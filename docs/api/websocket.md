@@ -18,7 +18,8 @@
 6. Une image illisible reçoit `{ "type": "error", "frameId": ..., "code": "CORRUPTED_IMAGE" }`
    sans couper la connexion.
 
-L'application envoie l'image suivante dès la réponse (10 images par seconde au plus).
+L'application garde au plus deux images en route, espacées d'un demi aller-retour (10 images
+par seconde au plus) : sur un réseau lent, elle n'attend pas chaque réponse pour envoyer la suivante.
 Sans réponse pendant 2 secondes, elle considère l'analyse comme interrompue.
 
 ## Coupure et reprise
