@@ -82,16 +82,16 @@ def frame(tracker, t, *boxes):
 CAR_CENTER = ("voiture", (300, 100, 600, 500))
 
 
-def test_alerte_apres_deux_images_puis_pas_de_repetition_avant_5_secondes():
+def test_alerte_apres_deux_images_puis_pas_de_repetition_avant_10_secondes():
     tr, sch = IouTracker(), AlertScheduler()
     assert sch.step(frame(tr, 0.0, CAR_CENTER), 0.0) is None          # pas encore confirmé
     first = sch.step(frame(tr, 0.2, CAR_CENTER), 0.2)
     assert first["message"] == "Voiture, devant" and first["level"] == "ELEVE"
     t = 0.4
-    while t < 5.2:
+    while t < 10.2:
         assert sch.step(frame(tr, t, CAR_CENTER), t) is None
         t = round(t + 0.2, 1)
-    assert sch.step(frame(tr, 5.2, CAR_CENTER), 5.2)["message"] == "Voiture, devant"
+    assert sch.step(frame(tr, 10.2, CAR_CENTER), 10.2)["message"] == "Voiture, devant"
 
 
 def test_nouvelle_alerte_si_le_niveau_augmente():
@@ -120,12 +120,50 @@ def test_un_message_de_groupe_n_est_pas_repete_pour_chaque_membre():
         t = round(t + 0.2, 1)
 
 
-def test_objet_suivant_annonce_si_le_premier_vient_de_l_etre():
-    tr, sch = IouTracker(), AlertScheduler()
-    car = CAR_CENTER
-    frame(tr, 0.0, car)
-    assert sch.step(frame(tr, 0.2, car), 0.2)["message"].startswith("Voiture")
-    person = ("personne", (650, 150, 850, 550))
-    frame(tr, 0.4, car, person)
-    alert = sch.step(frame(tr, 0.6, car, person), 0.6)
-    assert alert["message"] == "Personne, à droite"
+def risky(cls, zone, track_id, level="ELEVE", score=0.8, approaching=False, frames=2):
+    d = det(cls, 0, 0, 10, 10)
+    d.zone, d.track_id, d.risk_level, d.risk_score = zone, track_id, level, score
+    d.approaching, d.consecutive_frames = approaching, frames
+    return d
+
+
+def test_objet_suivant_annonce_apres_la_phrase_en_cours():
+    sch = AlertScheduler()
+    car, person = risky("voiture", "CENTRE", 1, score=0.9), risky("personne", "DROITE", 2)
+    assert sch.step([car, person], 0.0)["message"] == "Voiture, devant"
+    assert sch.step([car, person], 1.0) is None                    # la phrase n'est pas finie
+    assert sch.step([car, person], 1.5)["message"] == "Personne, à droite"
+
+
+def test_pas_de_redite_quand_le_suivi_change_d_identifiant():
+    sch = AlertScheduler()
+    said = [t / 4 for t in range(40) if sch.step([risky("personne", "CENTRE", t)], t / 4)]
+    assert said == [0.0]
+
+
+def test_danger_eleve_qui_s_approche_redit_apres_5_secondes():
+    sch = AlertScheduler()
+    car = risky("voiture", "CENTRE", 1, approaching=True)
+    assert [t for t in range(9) if sch.step([car], t)] == [0, 5]
+
+
+def test_danger_plus_grave_annonce_aussitot_puis_phrase_coupee_redite():
+    sch = AlertScheduler()
+    chair, car = risky("chaise", "GAUCHE", 1, "MOYEN", 0.5), risky("voiture", "CENTRE", 2)
+    assert sch.step([chair], 0.0)["message"] == "Chaise, à gauche"
+    assert sch.step([car, chair], 0.5)["message"] == "Voiture, devant"
+    assert sch.step([car, chair], 2.0)["message"] == "Chaise, à gauche"
+
+
+def test_ce_qui_n_a_pas_ete_dit_passe_avant_une_redite():
+    sch = AlertScheduler()
+    car, person = risky("voiture", "CENTRE", 1, score=0.9), risky("personne", "DROITE", 2, score=0.75)
+    assert sch.step([car], 0.0)["message"] == "Voiture, devant"
+    assert sch.step([car, person], 10.0)["message"] == "Personne, à droite"
+
+
+def test_danger_confirme_pendant_une_phrase_garde_sa_confirmation():
+    sch = AlertScheduler()
+    sch.step([risky("voiture", "CENTRE", 1)], 0.0)
+    assert sch.step([risky("personne", "DROITE", 2)], 1.0) is None
+    assert sch.step([risky("personne", "DROITE", 3, frames=1)], 1.5)["message"] == "Personne, à droite"

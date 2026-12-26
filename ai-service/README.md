@@ -49,8 +49,9 @@ aussitôt. L'analyse se fait en arrière-plan, une vidéo à la fois :
 2. Chaque objet est suivi d'une image à l'autre (suivi par recouvrement, version
    simplifiée de ByteTrack). Un objet qui grossit de plus de 20 % en une seconde
    « s'approche » et monte d'un niveau de risque.
-3. Les règles d'alerte du § 5.4 sont appliquées : confirmation sur deux images, pas de
-   répétition avant 5 secondes sauf aggravation, un seul message pour un groupe.
+3. Les règles d'alerte du § 5.4 sont appliquées : confirmation sur deux images, un seul message
+   pour un groupe, 1,5 seconde entre deux alertes. Un même message (classe et zone) attend 10 secondes
+   avant d'être redit, 5 si un danger élevé s'approche. Un danger plus grave passe aussitôt.
 4. Le résultat donne, pour chaque objet suivi, son moment le plus risqué, et la liste
    chronologique des alertes.
 

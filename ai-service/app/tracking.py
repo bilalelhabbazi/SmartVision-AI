@@ -83,30 +83,54 @@ class IouTracker:
 
 
 class AlertScheduler:
-    """Décide, image après image, quelle alerte prononcer (§ 5.4)."""
+    """Décide, image après image, quelle alerte prononcer (§ 5.4).
 
-    def __init__(self, confirm_frames: int = 2, repeat_after_s: float = 5.0):
+    La mémoire porte sur le message (classe et zone), pas sur l'objet : dans une rue chargée,
+    le suivi perd et retrouve sans cesse les mêmes objets sous de nouveaux identifiants.
+    """
+
+    def __init__(self, confirm_frames: int = 2, repeat_after_s: float = 10.0,
+                 repeat_urgent_s: float = 5.0, min_gap_s: float = 1.5):
         self.confirm_frames = confirm_frames
         self.repeat_after_s = repeat_after_s
-        self._last: dict[int, tuple[float, int]] = {}   # objet -> (temps, rang du niveau)
+        self.repeat_urgent_s = repeat_urgent_s      # danger élevé qui s'approche encore
+        self.min_gap_s = min_gap_s                  # durée d'une phrase : laisser finir la précédente
+        self._last: dict[tuple[str, str], tuple[float, int]] = {}   # (classe, zone) -> (temps, rang du niveau)
+        self._seen: dict[tuple[str, str], float] = {}               # (classe, zone) -> dernière confirmation
+        self._spoken: tuple[float, int, tuple[str, str]] | None = None      # dernière alerte : temps, rang, clé
 
     def step(self, detections: list[Detection], t: float) -> dict | None:
         """`detections` : analysées et triées par risque décroissant."""
+        ready: list[Detection] = []
         for d in detections:
             rank = LEVEL_RANK[d.risk_level]
-            if rank < LEVEL_RANK["MOYEN"]:
+            if rank < LEVEL_RANK["MOYEN"] or (ready and rank < LEVEL_RANK[ready[0].risk_level]):
                 break
-            if d.consecutive_frames < self.confirm_frames:
-                continue
-            last = self._last.get(d.track_id)
-            if last and t - last[0] < self.repeat_after_s and rank <= last[1]:
-                continue
-            # Un message de groupe (« Plusieurs personnes ») vaut annonce pour chacun
-            # des objets regroupés, sinon il serait répété à chaque nouvel objet.
-            group = [g for g in detections if g.cls == d.cls and g.zone == d.zone
-                     and LEVEL_RANK[g.risk_level] >= LEVEL_RANK["MOYEN"]]
-            for g in group:
-                previous = self._last.get(g.track_id)
-                self._last[g.track_id] = (t, max(LEVEL_RANK[g.risk_level], previous[1] if previous else 0))
-            return alert_for(d, detections)
-        return None
+            if self._confirmed(d, t) and self._due(d, rank, t):
+                ready.append(d)
+        if not ready:
+            return None
+        rank = LEVEL_RANK[ready[0].risk_level]
+        if self._spoken and t - self._spoken[0] < self.min_gap_s:
+            if rank <= self._spoken[1]:
+                return None
+            self._last.pop(self._spoken[2], None)       # phrase coupée par une plus grave : à redire
+        # À niveau égal, d'abord ce qui n'a pas encore été dit, ou l'a été il y a le plus longtemps
+        top = min(ready, key=lambda d: self._last.get((d.cls, d.zone), (float("-inf"), 0))[0])
+        key = (top.cls, top.zone)
+        self._last[key] = (t, rank)
+        self._spoken = (t, rank, key)
+        return alert_for(top, detections)
+
+    def _confirmed(self, d: Detection, t: float) -> bool:
+        """Vu sur deux images de suite, à l'instant ou pendant la phrase précédente."""
+        key = (d.cls, d.zone)
+        if d.consecutive_frames >= self.confirm_frames:
+            self._seen[key] = t
+        return t - self._seen.get(key, float("-inf")) <= self.min_gap_s
+
+    def _due(self, d: Detection, rank: int, t: float) -> bool:
+        last = self._last.get((d.cls, d.zone))
+        urgent = d.approaching and d.risk_level == "ELEVE"
+        wait = self.repeat_urgent_s if urgent else self.repeat_after_s
+        return last is None or t - last[0] >= wait or rank > last[1]
