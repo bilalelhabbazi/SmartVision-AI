@@ -42,7 +42,7 @@ class ApiError(Exception):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
-        app.state.detector = Detector(settings.model_path, settings.ort_threads)
+        app.state.detector = Detector(settings.model_path, settings.ort_threads, settings.image_size)
         log.info("Modèle chargé : %s", settings.model_version)
     except Exception:
         app.state.detector = None

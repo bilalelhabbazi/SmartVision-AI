@@ -65,6 +65,25 @@ renseigné, le résultat est aussi envoyé au backend (`POST /internal/sessions/
 et les mêmes règles d'alerte que les vidéos. Il vérifie aussi si l'image est trop sombre ou
 floue. Protocole, codes d'erreur et reprise : [`docs/api/websocket.md`](../docs/api/websocket.md).
 
+Le modèle reçoit une image de 512 pixels de côté en direct, contre 640 pour les photos et les vidéos. Mesures du
+27 décembre 2026 sur 1 750 images de test, au seuil de 0,25 :
+
+| Côté de l'image | 640 | 512 | 416 |
+|---|---|---|---|
+| Temps du modèle, 4 cœurs | 121 ms | 69 ms | 49 ms |
+| Objets proches trouvés (plus de 5 % de l'image) | 83 % | 83 % | 81 % |
+| Objets moyens (1 à 5 %) | 65 % | 62 % | 59 % |
+| Petits objets (moins de 1 %) | 48 % | 40 % | 33 % |
+
+Direct de 15 minutes en 512, sur le PC de démonstration sur batterie, sans réseau mobile : 8,4 images par seconde en
+moyenne, 8,0 dans la minute la plus lente (cible : 5). De l'envoi au résultat : médiane 230 ms, 95e centile 299 ms.
+Mémoire : 288 Mo.
+
+En 512, les motos (AP50 de 0,76 à 0,64), les vélos (0,55 à 0,45) et les voitures (0,73 à 0,68) éloignés sont moins
+bien vus. Réduire seulement les marges de l'image (640 × 384) a été essayé : aussi rapide que 512, mais environ
+2 % d'objets proches en moins. Pour revenir à 640 : `AI_LIVE_IMAGE_SIZE=640` dans `.env`, puis
+`docker compose up -d ai-service`.
+
 ## Commandes
 
 Depuis la racine du dépôt :
@@ -88,6 +107,7 @@ Depuis la racine du dépôt :
 | `BACKEND_URL`, `INTERNAL_API_KEY` | vides | Envoi des résultats vidéo au backend |
 | `STREAM_TICKET_SECRET` | vide | Vérifie les tickets du direct (même valeur que le backend) |
 | `MAX_LIVE_STREAMS`, `LIVE_REPORT_SECONDS` | 2, 5 | Flux en direct simultanés, résumé envoyé au backend |
+| `IMAGE_SIZE`, `LIVE_IMAGE_SIZE` | 640, 512 | Côté de l'image donnée au modèle : photos et vidéos, puis direct. Multiple de 32 |
 | `ORT_THREADS` | 4 | Cœurs utilisés par le modèle |
 | `MODEL_PATH`, `MODEL_VERSION` | modèle intégré | Modèle à charger |
 

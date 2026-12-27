@@ -65,3 +65,22 @@ def test_le_modele_connait_toutes_les_classes_sauf_arbre():
     assert set(detector.class_names) == set(CLASS_WEIGHTS) - {"arbre"}
     found = detector.detect(Image.open(BUS).convert("RGB"), 0.25, 0.45, 100)
     assert {"bus", "personne"} <= {d.cls for d in found}
+
+
+def test_taille_choisie_a_chaque_appel():
+    detector = Detector(settings.model_path, 2)
+    session, seen = detector.session, []
+
+    class Spy:
+        def run(self, names, inputs):
+            seen.append(next(iter(inputs.values())).shape)
+            return session.run(names, inputs)
+
+    detector.session = Spy()
+    image = Image.open(BUS).convert("RGB")
+    large = detector.detect(image, 0.25, 0.45, 100)
+    small = detector.detect(image, 0.25, 0.45, 100, 512)
+    assert seen == [(1, 3, 640, 640), (1, 3, 512, 512)]
+    # Les boîtes restent dans le repère de l'image d'origine, quelle que soit la taille
+    boxes = [next(d.bbox for d in found if d.cls == "bus") for found in (large, small)]
+    assert max(abs(a - b) for a, b in zip(*boxes)) < 0.03 * image.height

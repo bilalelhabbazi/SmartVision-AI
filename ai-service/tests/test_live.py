@@ -196,3 +196,16 @@ def test_une_seule_image_en_attente(client):
         while got[-1] != 3:
             got.append(ws.receive_json()["frameId"])
     assert got[0] == 0 and got[-1] == 3 and len(got) < 4
+
+
+def test_le_direct_utilise_la_petite_image_et_les_photos_la_grande(client, monkeypatch):
+    detector, sizes = main.app.state.detector, []
+    real = detector.detect
+    monkeypatch.setattr(detector, "detect", lambda *a: sizes.append(a[4] if len(a) > 4 else detector.size) or real(*a))
+    with client.websocket_connect("/ws/detect") as ws:
+        ws.send_text(json.dumps({"type": "auth", "ticket": ticket()}))
+        ws.receive_json()
+        send_frame(ws, 1, jpeg())
+        assert any(d["class"] == "bus" for d in ws.receive_json()["detections"])
+    assert client.post("/detect", files={"file": ("x.jpg", jpeg(), "image/jpeg")}).status_code == 200
+    assert sizes == [512, 640]

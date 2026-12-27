@@ -95,7 +95,8 @@ class LiveSession:
     def _process(self, image: Image.Image, detector: Detector) -> dict:
         t = time.monotonic() - self.started
         started = time.perf_counter()
-        dets = detector.detect(image, settings.conf_threshold, settings.iou_threshold, settings.max_detections)
+        dets = detector.detect(image, settings.conf_threshold, settings.iou_threshold, settings.max_detections,
+                               settings.live_image_size)
         self.tracker.update(dets, t)
         for d in dets:
             d.time_ms = round(t * 1000)

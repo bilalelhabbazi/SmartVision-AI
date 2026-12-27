@@ -148,5 +148,8 @@ désigne la version utilisée par l'application ; il ne la déploie pas.
 | Porte | 0,536 | 0,538 |
 | Poteau | 0,388 | **0,417** |
 
+Le fichier ONNX de v2-s dans `ai-service/models` accepte plusieurs tailles d'image ; celui de MLflow est fixé à 640.
+Les poids sont les mêmes et les résultats en 640 identiques. `entrainer.py` exporte désormais la version à taille libre.
+
 Les données de MLflow restent dans les volumes Docker de ce PC : chaque membre de l'équipe relance la commande sur
 le sien. Le jeu et les résultats ne sont pas dans Git.

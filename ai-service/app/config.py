@@ -21,6 +21,9 @@ class Settings:
     max_upload_bytes: int = _int("MAX_UPLOAD_MB", 10) * 1024 * 1024
     max_image_pixels: int = _int("MAX_IMAGE_MEGAPIXELS", 40) * 1_000_000
     ort_threads: int = _int("ORT_THREADS", 4)
+    # Côté de l'image donnée au modèle : photos et vidéos, puis direct (plus petit, donc plus rapide)
+    image_size: int = _int("IMAGE_SIZE", 640)
+    live_image_size: int = _int("LIVE_IMAGE_SIZE", 512)
     # Vidéos
     max_video_bytes: int = _int("MAX_VIDEO_MB", 100) * 1024 * 1024
     max_video_seconds: float = _float("MAX_VIDEO_SECONDS", 120)

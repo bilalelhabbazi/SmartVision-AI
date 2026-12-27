@@ -81,14 +81,18 @@ def decode(output: np.ndarray, class_ids: np.ndarray, class_names: list[str],
 
 
 class Detector:
-    def __init__(self, model_path: str, threads: int):
+    """`size` : côté de l'image par défaut, multiple de 32. Un modèle exporté à taille fixe garde la sienne."""
+
+    def __init__(self, model_path: str, threads: int, size: int = 640):
         options = ort.SessionOptions()
         options.intra_op_num_threads = threads
         options.inter_op_num_threads = 1
         self.session = ort.InferenceSession(model_path, options, providers=["CPUExecutionProvider"])
         model_input = self.session.get_inputs()[0]
         self.input_name = model_input.name
-        self.size = int(model_input.shape[2])
+        fixed = model_input.shape[2]                # un nombre, ou un nom si la taille est libre
+        self.fixed_size = fixed if isinstance(fixed, int) else None
+        self.size = self.fixed_size or size
         names = ast.literal_eval(self.session.get_modelmeta().custom_metadata_map["names"])
         kept = [(i, MODEL_NAME_TO_CLASS[n]) for i, n in sorted(names.items()) if n in MODEL_NAME_TO_CLASS]
         if not kept:
@@ -97,9 +101,10 @@ class Detector:
         self.class_names = [c for _, c in kept]
         self._lock = threading.Lock()   # une inférence à la fois : protège CPU et mémoire
 
-    def detect(self, image: Image.Image, conf: float, iou: float, max_det: int) -> list[Detection]:
+    def detect(self, image: Image.Image, conf: float, iou: float, max_det: int,
+               size: int | None = None) -> list[Detection]:
         width, height = image.size
-        tensor, scale, pad_x, pad_y = letterbox(image, self.size)
+        tensor, scale, pad_x, pad_y = letterbox(image, self.fixed_size or size or self.size)
         with self._lock:
             output = self.session.run(None, {self.input_name: tensor})[0]
         return decode(output, self.class_ids, self.class_names, conf, iou, max_det,

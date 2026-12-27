@@ -77,8 +77,8 @@ def main() -> None:
                  for line in data.read_text(encoding="utf-8").splitlines()]
         (run / "data_rue.yaml").write_text("\n".join(lines) + "\n", encoding="utf-8")
         evaluate(best, run / "data_rue.yaml", args, run, "test_rue")
-    # Mêmes réglages d'export que ai-service/Dockerfile
-    onnx = YOLO(best).export(format="onnx", imgsz=args.taille, opset=17, simplify=True)
+    # Taille libre : le service IA analyse les photos en 640 et le direct en 512 avec le même fichier
+    onnx = YOLO(best).export(format="onnx", imgsz=args.taille, dynamic=True, opset=17, simplify=True)
     shutil.copy(onnx, run / f"smartvision-{args.nom}.onnx")
     print("Modèle prêt :", run / f"smartvision-{args.nom}.onnx")
 
