@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: SmartVision
+    type: file
+    allowUiUpdates: false
+    updateIntervalSeconds: 30   # à 10 ou moins, Grafana attend un signal que Windows ne transmet pas à Docker
+    options: { path: /dashboards }

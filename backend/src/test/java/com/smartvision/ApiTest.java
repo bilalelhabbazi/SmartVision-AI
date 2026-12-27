@@ -28,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** Vrai serveur, vraie base PostgreSQL ; seul le service IA est simulé, en HTTP. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "JWT_SECRET=" + ApiTest.JWT_SECRET, "STREAM_TICKET_SECRET=" + ApiTest.TICKET_SECRET,
-        "INTERNAL_API_KEY=" + ApiTest.INTERNAL_KEY})
+        "INTERNAL_API_KEY=" + ApiTest.INTERNAL_KEY, "spring.test.metrics.export=true"})
 abstract class ApiTest {
     static final String JWT_SECRET = "test-jwt-secret-0123456789-0123456789";
     static final String TICKET_SECRET = "test-ticket-secret-0123456789-0123456";

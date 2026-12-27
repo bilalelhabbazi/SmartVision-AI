@@ -19,7 +19,9 @@ server:
   # Lire la fin d'un envoi trop gros, sinon le navigateur voit une coupure au lieu du message
   tomcat.max-swallow-size: 200MB
 management:
-  endpoints.web.exposure.include: health
+  endpoints.web.exposure.include: health, prometheus
+  # Bornes des durées : 3 s est la cible d'analyse d'une photo
+  metrics.distribution.slo.http.server.requests: 50ms, 100ms, 250ms, 500ms, 1s, 2s, 3s, 5s, 10s, 30s
 app:
   jwt-secret: ${JWT_SECRET}
   stream-ticket-secret: ${STREAM_TICKET_SECRET}

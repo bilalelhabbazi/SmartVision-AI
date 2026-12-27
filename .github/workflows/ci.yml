@@ -18,6 +18,10 @@ jobs:
         run: >
           docker run --rm -v "$PWD:/spec:ro" redocly/cli:2.97.0 lint
           docs/api/backend.openapi.yaml docs/api/ai-service.openapi.yaml
+      - name: Tester les règles d'alerte de la supervision
+        run: >
+          docker run --rm --entrypoint promtool -v "$PWD/infra/prometheus:/etc/prometheus:ro"
+          prom/prometheus:v3.17.0 test rules /etc/prometheus/alertes.test.yml
 
   ai-service:
     runs-on: ubuntu-latest
@@ -67,7 +71,7 @@ jobs:
       - name: Préparer la configuration de test
         run: sed "s/=changeme$/=$(openssl rand -hex 32)/" .env.example > .env
       - name: Démarrer les services
-        run: docker compose --profile mlops up -d --build --wait --wait-timeout 240
+        run: docker compose --profile mlops --profile supervision up -d --build --wait --wait-timeout 240
       - name: Afficher les journaux en cas d'échec
         if: failure()
-        run: docker compose --profile mlops logs
+        run: docker compose --profile mlops --profile supervision logs

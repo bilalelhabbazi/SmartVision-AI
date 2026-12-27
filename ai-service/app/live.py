@@ -18,6 +18,7 @@ from fastapi import WebSocket
 from PIL import Image, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
+from . import metrics
 from .analysis import LEVEL_RANK, Detection, analyze
 from .config import settings
 from .detector import Detector
@@ -101,6 +102,7 @@ class LiveSession:
         analyze(dets, *image.size)
         alert = self.scheduler.step(dets, t)
         elapsed = (time.perf_counter() - started) * 1000
+        metrics.INFERENCE.labels("direct").observe(elapsed / 1000)
         quality = visibility(image)
 
         self.frames += 1
@@ -175,6 +177,7 @@ class LiveService:
             await ws.close(CLOSE_INTERNAL)
             return
         if self.active >= settings.max_live_streams:
+            metrics.LIVE_REFUSED.inc()
             await ws.close(CLOSE_BUSY, "Trop d'analyses en direct en même temps.")
             return
         try:
@@ -196,6 +199,7 @@ class LiveService:
             return
 
         self.active += 1
+        metrics.LIVE_STREAMS.set(self.active)
         session = LiveSession(session_id)
         log.info("Direct %s ouvert", session_id)
         try:
@@ -203,6 +207,7 @@ class LiveService:
             await self._stream(ws, session, detector)
         finally:
             self.active -= 1
+            metrics.LIVE_STREAMS.set(self.active)
             # Tâche séparée : la fermeture de la connexion peut annuler celle-ci,
             # et sans résumé final la session resterait « EN_COURS » dans le backend.
             closing = asyncio.create_task(self._send_report(session, final=True))
@@ -212,14 +217,14 @@ class LiveService:
             log.info("Direct %s fermé : %d image(s)", session_id, session.frames)
 
     async def _stream(self, ws: WebSocket, session: LiveSession, detector: Detector) -> None:
-        waiting: list = [None]              # (description, octets) de l'image en attente
+        waiting: list = [None]              # (description, octets, réception) de l'image en attente
         ready = asyncio.Event()
 
         async def analyze_frames():
             while True:
                 await ready.wait()
                 ready.clear()
-                meta, data = waiting[0]
+                meta, data, received = waiting[0]
                 waiting[0] = None
                 try:
                     image = Image.open(io.BytesIO(data))
@@ -227,12 +232,15 @@ class LiveService:
                         raise UnidentifiedImageError
                     image = image.convert("RGB")
                 except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+                    metrics.LIVE_FRAMES.labels("illisible").inc()
                     await ws.send_json({"type": "error", "frameId": meta.get("frameId"), "code": "CORRUPTED_IMAGE",
                                         "message": "Image illisible."})
                     continue
                 result = await run_in_threadpool(session.process, image, detector)
                 await ws.send_json({"type": "result", "frameId": meta.get("frameId"),
                                     "capturedAt": meta.get("capturedAt")} | result)
+                metrics.LIVE_FRAMES.labels("analysee").inc()
+                metrics.LIVE_LATENCY.observe(time.perf_counter() - received)
 
         async def report_regularly():
             while True:
@@ -267,7 +275,9 @@ class LiveService:
                         await ws.close(CLOSE_TOO_LARGE, "Image trop volumineuse.")
                         return
                     if meta is not None:
-                        waiting[0] = (meta, msg["bytes"])   # remplace l'image qui attendait
+                        if waiting[0] is not None:
+                            metrics.LIVE_FRAMES.labels("remplacee").inc()
+                        waiting[0] = (meta, msg["bytes"], time.perf_counter())
                         ready.set()
                         meta = None
         except Exception:

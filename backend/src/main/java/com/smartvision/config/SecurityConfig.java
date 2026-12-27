@@ -75,7 +75,7 @@ public class SecurityConfig {
         return common(http)
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/auth/**", "/actuator/health", "/error",
+                        .requestMatchers("/api/auth/**", "/actuator/health", "/actuator/prometheus", "/error",
                                 "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

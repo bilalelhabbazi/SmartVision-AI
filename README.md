@@ -18,8 +18,10 @@ Docker Desktop et Git. Aucun autre outil n'est nécessaire sur le PC.
 |---|---|
 | Services de base | `docker compose up -d --wait` |
 | Avec MLflow | `docker compose --profile mlops up -d --wait` |
+| Avec la supervision (Prometheus et Grafana) | `docker compose --profile supervision up -d --wait` |
+| Arrêter la supervision seule | `docker compose stop grafana prometheus` |
 | Arrêter MLflow seul | `docker compose stop mlflow` |
-| Tout arrêter | `docker compose --profile mlops down` |
+| Tout arrêter | `docker compose --profile mlops --profile supervision down` |
 
 `docker compose down -v` supprime aussi les données.
 
@@ -30,6 +32,8 @@ Docker Desktop et Git. Aucun autre outil n'est nécessaire sur le PC.
 | Backend | http://127.0.0.1:8080/swagger-ui.html | `http://backend:8080` |
 | Service IA | http://127.0.0.1:8000/docs | `http://ai-service:8000` |
 | MLflow | http://127.0.0.1:5000 | `http://mlflow:5000` |
+| Grafana (supervision) | http://127.0.0.1:3001 | `http://grafana:3000` |
+| Prometheus | http://127.0.0.1:9091/alerts | `http://prometheus:9090` |
 
 Utiliser `127.0.0.1` plutôt que `localhost` dans les scripts : sous Windows, `localhost`
 essaie d'abord IPv6, ce qui ajoute environ 2 secondes à chaque requête.
@@ -61,7 +65,7 @@ ne change pas les mots de passe déjà enregistrés dans PostgreSQL.
 | `ai-service/` | FastAPI et YOLO |
 | `training/` | Données, entraînement, évaluation |
 | `dashboard-mlops/` | Streamlit |
-| `infra/` | Configuration des services |
+| `infra/` | Configuration des services, supervision : [`infra/README.md`](infra/README.md) |
 | `docs/api/` | Contrats d'API, à modifier avant le code |
 
 Vérifier les contrats :

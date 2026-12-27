@@ -30,6 +30,17 @@ paths:
                   modelVersion: { type: string }
         "503":
           $ref: "#/components/responses/Error"
+  /metrics:
+    get:
+      tags: [Technique]
+      operationId: getMetrics
+      summary: Mesures pour Prometheus, sans donnée personnelle
+      responses:
+        "200":
+          description: Format texte de Prometheus
+          content:
+            text/plain:
+              schema: { type: string }
   /detect:
     post:
       tags: [Détection]

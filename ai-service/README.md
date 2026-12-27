@@ -15,6 +15,7 @@ et leur risque, et choisit les alertes vocales. Contrat :
 | Suivi d'objets et règles d'alerte dans le temps | `app/tracking.py` |
 | Analyse d'une vidéo | `app/video.py` |
 | Caméra en direct (WebSocket `/ws/detect`) | `app/live.py` |
+| Mesures pour Prometheus (`/metrics`) | `app/metrics.py` |
 
 ## Classes
 

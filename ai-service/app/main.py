@@ -14,10 +14,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, File, Form, Request, UploadFile, WebSocket
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from starlette.concurrency import run_in_threadpool
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from . import metrics
 from .analysis import analyze, choose_alert
 from .config import settings
 from .detector import Detector
@@ -45,11 +47,27 @@ async def lifespan(app: FastAPI):
     except Exception:
         app.state.detector = None
         log.exception("Échec du chargement du modèle")
+    metrics.MODEL_LOADED.labels(settings.model_version).set(app.state.detector is not None)
     yield
     await live.drain()
 
 
 app = FastAPI(title="SmartVision AI – service IA", version="0.1.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def measure(request: Request, call_next):
+    if request.url.path in {"/health", "/metrics"}:
+        return await call_next(request)
+    started, status = time.perf_counter(), 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        # Modèle de l'adresse (« /videos/{session_id} ») : jamais d'identifiant dans les mesures
+        route = getattr(request.scope.get("route"), "path", "autre")
+        metrics.HTTP.labels(route, status).observe(time.perf_counter() - started)
 
 
 @app.exception_handler(ApiError)
@@ -76,6 +94,13 @@ def _detector(request: Request) -> Detector:
 def health(request: Request):
     _detector(request)
     return {"status": "ok", "modelVersion": settings.model_version}
+
+
+@app.get("/metrics")
+def prometheus_metrics():
+    with _jobs_lock:
+        metrics.VIDEOS_PENDING.set(sum(j["status"] in UNFINISHED for j in _jobs.values()))
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 async def _read_limited(file: UploadFile) -> bytes:
@@ -123,6 +148,7 @@ async def detect(request: Request, file: UploadFile = File(...)):
     detections = analyze(detections, width, height)
     alert = choose_alert(detections)
     inference_ms = (time.perf_counter() - started) * 1000
+    metrics.INFERENCE.labels("photo").observe(inference_ms / 1000)
 
     log.info("detect %dx%d : %d objet(s) en %.0f ms", width, height, len(detections), inference_ms)
     return {
@@ -188,6 +214,7 @@ def _run_video_job(session_id: str, path: str, detector: Detector) -> None:
         log.exception("Résultats de la vidéo %s non transmis au backend", session_id)
         delivered = False
     _set_job(session_id, **payload, delivered=delivered)
+    metrics.VIDEOS.labels(payload["status"]).inc()
 
 
 def _forget_old_jobs() -> None:

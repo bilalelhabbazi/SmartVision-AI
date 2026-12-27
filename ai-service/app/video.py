@@ -8,6 +8,7 @@ from PIL import Image
 
 from .analysis import LEVEL_RANK, Detection, analyze
 from .detector import Detector
+from .metrics import INFERENCE
 from .tracking import AlertScheduler, IouTracker
 
 MP4_BRANDS_OFFSET = 4
@@ -73,7 +74,9 @@ def analyze_video(path: str, detector: Detector, *, sample_fps: float, max_secon
             for d in dets:
                 d.frame_number, d.time_ms = index, t_ms
             analyze(dets, width, height)
-            total_ms += (time.perf_counter() - started) * 1000
+            elapsed = time.perf_counter() - started
+            INFERENCE.labels("video").observe(elapsed)
+            total_ms += elapsed * 1000
             analyzed += 1
 
             alert = scheduler.step(dets, t)

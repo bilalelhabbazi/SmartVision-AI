@@ -1,0 +1,87 @@
+# promtool test rules alertes.test.yml (commande complète : infra/README.md)
+rule_files: [alertes.yml]
+evaluation_interval: 10s
+tests:
+  - name: service arrêté, signalé après une minute seulement
+    interval: 10s
+    input_series:
+      - { series: 'up{job="backend"}', values: "1x5 0x20" }
+      - { series: 'up{job="ai-service"}', values: "1x25" }
+      - { series: 'smartvision_database_up{job="backend"}', values: "1x25" }
+      - { series: 'smartvision_model_loaded{job="ai-service",version="v"}', values: "1x25" }
+    alert_rule_test:
+      - { eval_time: 100s, alertname: ServiceArrete, exp_alerts: [] }
+      - eval_time: 130s
+        alertname: ServiceArrete
+        exp_alerts:
+          - { exp_labels: { job: backend }, exp_annotations: { summary: "Le service backend ne répond plus." } }
+      - { eval_time: 200s, alertname: BaseDeDonneesArretee, exp_alerts: [] }
+      - { eval_time: 200s, alertname: ModeleAbsent, exp_alerts: [] }
+
+  - name: base arrêtée et modèle absent
+    interval: 10s
+    input_series:
+      - { series: 'smartvision_database_up{job="backend"}', values: "0x20" }
+      - { series: 'smartvision_model_loaded{job="ai-service",version="v2"}', values: "0x20" }
+    alert_rule_test:
+      - eval_time: 90s
+        alertname: BaseDeDonneesArretee
+        exp_alerts:
+          - { exp_labels: { job: backend }, exp_annotations: { summary: "PostgreSQL ne répond plus au backend." } }
+      - eval_time: 90s
+        alertname: ModeleAbsent
+        exp_alerts:
+          - exp_labels: { job: ai-service, version: v2 }
+            exp_annotations: { summary: "Le modèle v2 n'est pas chargé : aucune analyse possible." }
+
+  - name: erreurs nombreuses signalées
+    interval: 10s
+    input_series:
+      - { series: 'http_server_requests_seconds_count{uri="/api/sessions",status="200"}', values: "0+5x60" }
+      - { series: 'http_server_requests_seconds_count{uri="/api/sessions",status="503"}', values: "0+1x60" }
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: ErreursServeur
+        exp_alerts: [{ exp_annotations: { summary: "Plus de 5 % des requêtes échouent." } }]
+
+  - name: erreurs rares et refus normaux non signalés
+    interval: 10s
+    input_series:
+      - { series: 'http_server_requests_seconds_count{uri="/api/sessions",status="200"}', values: "0+50x60" }
+      - { series: 'http_server_requests_seconds_count{uri="/api/sessions",status="401"}', values: "0+50x60" }
+      - { series: 'http_server_requests_seconds_count{uri="/api/sessions",status="503"}', values: "0+1x60" }
+    alert_rule_test:
+      - { eval_time: 8m, alertname: ErreursServeur, exp_alerts: [] }
+
+  - name: photo et direct trop lents
+    interval: 10s
+    input_series:
+      - { series: 'smartvision_http_seconds_bucket{route="/detect",status="200",le="3.0"}', values: "0+1x90" }
+      - { series: 'smartvision_http_seconds_bucket{route="/detect",status="200",le="5.0"}', values: "0+5x90" }
+      - { series: 'smartvision_http_seconds_bucket{route="/detect",status="200",le="+Inf"}', values: "0+5x90" }
+      - { series: 'smartvision_live_latency_seconds_bucket{le="1.0"}', values: "0+1x90" }
+      - { series: 'smartvision_live_latency_seconds_bucket{le="2.0"}', values: "0+5x90" }
+      - { series: 'smartvision_live_latency_seconds_bucket{le="+Inf"}', values: "0+5x90" }
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: PhotoLente
+        exp_alerts: [{ exp_annotations: { summary: "L'analyse d'une photo dépasse 3 secondes (95e centile)." } }]
+      - eval_time: 12m
+        alertname: DirectLent
+        exp_alerts:
+          [{ exp_annotations: { summary: "En direct, le serveur met plus d'une seconde par image (95e centile)." } }]
+
+  - name: durées normales et mémoire
+    interval: 10s
+    input_series:
+      - { series: 'smartvision_live_latency_seconds_bucket{le="0.5"}', values: "0+5x90" }
+      - { series: 'smartvision_live_latency_seconds_bucket{le="+Inf"}', values: "0+5x90" }
+      - { series: 'process_resident_memory_bytes{job="ai-service"}', values: "1000000000x90" }
+    alert_rule_test:
+      - { eval_time: 12m, alertname: DirectLent, exp_alerts: [] }
+      - { eval_time: 12m, alertname: PhotoLente, exp_alerts: [] }
+      - eval_time: 12m
+        alertname: MemoirePresquePleine
+        exp_alerts:
+          - exp_labels: { job: ai-service }
+            exp_annotations: { summary: "Le service IA approche de sa limite de mémoire." }
