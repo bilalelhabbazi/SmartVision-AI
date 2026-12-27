@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
+import { AdminPage } from './pages/AdminPage'
 import { AuthPage } from './pages/AuthPage'
 import { HistoryPage } from './pages/HistoryPage'
 import { HomePage } from './pages/HomePage'
@@ -47,6 +48,7 @@ export function App() {
         <Route path="/historique" element={<HistoryPage />} />
         <Route path="/analyses/:id" element={<SessionPage />} />
         <Route path="/reglages" element={<SettingsPage />} />
+        {user.role === 'ADMIN' && <Route path="/administration" element={<AdminPage />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>

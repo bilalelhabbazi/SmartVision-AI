@@ -267,3 +267,79 @@ describe('historique et réglages', () => {
     expect(localStorage.getItem('smartvision.connecte')).toBeNull()
   })
 })
+
+describe('administration', () => {
+  const admin = { body: { id: 'u', username: 'Nadia', email: 'nadia@example.com', role: 'ADMIN' } }
+  const sami = { id: 'c1', username: 'Sami', email: 'sami@example.com', role: 'USER', enabled: true, createdAt: '2026-12-20T10:00:00Z' }
+  const stats = {
+    days: 30,
+    users: { total: 3, disabled: 0, active: 2 },
+    perDay: [
+      { date: '2026-12-26', image: 0, video: 0, live: 0, failed: 0 },
+      { date: '2026-12-27', image: 4, video: 1, live: 2, failed: 1 },
+    ],
+    classes: [{ name: 'voiture', count: 12 }, { name: 'trou', count: 3 }],
+    alerts: [{ name: 'ELEVE', count: 5 }],
+    models: [{ version: 'smartvision-v2-s', sessions: 7, avgLatencyMs: 245.4 }],
+  }
+  const users = 'GET /admin/users?search=&page=0&size=20'
+  const routes = {
+    'GET /users/me': admin,
+    'GET /admin/services': { body: { aiAvailable: true, modelVersion: 'smartvision-v2-s' } },
+    'GET /admin/stats?days=30': { body: stats },
+    [users]: { body: { items: [{ ...sami, id: 'u', username: 'Nadia', email: 'nadia@example.com', role: 'ADMIN' }, sami], total: 2 } },
+  }
+
+  it('est invisible et inaccessible sans le rôle', async () => {
+    fakeServer({})
+    open('/administration')
+    await title('Nouvelle analyse')
+    expect(screen.queryByRole('link', { name: 'Administration' })).toBeNull()
+  })
+
+  it('montre services, statistiques et comptes', async () => {
+    fakeServer(routes)
+    open('/administration')
+    await title('Administration')
+    await screen.findByText(/en marche, modèle smartvision-v2-s/)
+    const row = await screen.findByRole('row', { name: '27 déc. 4 1 2 1', hidden: true })
+    expect(row).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: 'Trou ou plaque 3' })).toBeInTheDocument()
+    expect(screen.getByText('Danger élevé : 5')).toBeInTheDocument()
+    expect(screen.getByText(/7 analyses, 245 ms par image/)).toBeInTheDocument()
+    await screen.findByText('sami@example.com')
+    expect(screen.queryByRole('button', { name: /Désactiver le compte de Nadia/ })).toBeNull()
+    await expectAccessible()
+  })
+
+  it('désactive un compte après confirmation, puis le réactive', async () => {
+    let enabled = true
+    const { calls } = fakeServer({
+      ...routes,
+      'PATCH /admin/users/c1': () => {
+        enabled = !enabled
+        return { body: { ...sami, enabled } }
+      },
+    })
+    open('/administration')
+    await userEvent.click(await screen.findByRole('button', { name: /Désactiver le compte de Sami/ }))
+    expect(calls.some((c) => c.key.startsWith('PATCH'))).toBe(false)
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Désactiver le compte' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Réactiver le compte de Sami/ }))
+    await screen.findByRole('button', { name: /Désactiver le compte de Sami/ })
+    expect(calls.filter((c) => c.key.startsWith('PATCH')).map((c) => c.body)).toEqual([{ enabled: false }, { enabled: true }])
+  })
+
+  it('recherche un compte et signale une détection arrêtée', async () => {
+    fakeServer({
+      ...routes,
+      'GET /admin/services': { body: { aiAvailable: false } },
+      'GET /admin/users?search=a%26b&page=0&size=20': { body: { items: [], total: 0 } },
+    })
+    open('/administration')
+    await screen.findByText(/Détection : arrêtée/)
+    await userEvent.type(screen.getByLabelText('Nom ou e-mail'), 'a&b')
+    await userEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
+    await screen.findByText('Aucun compte trouvé.')
+  })
+})

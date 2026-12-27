@@ -20,6 +20,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </NavLink>
             <NavLink to="/historique">Historique</NavLink>
             <NavLink to="/reglages">Réglages</NavLink>
+            {user.role === 'ADMIN' && <NavLink to="/administration">Administration</NavLink>}
           </nav>
         )}
       </header>

@@ -11,6 +11,7 @@ tags:
   - name: Authentification
   - name: Compte
   - name: Sessions
+  - name: Administration
   - name: Interne
 paths:
   /api/auth/register:
@@ -325,6 +326,81 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /api/admin/users:
+    get:
+      tags: [Administration]
+      operationId: listAccounts
+      summary: Lister et rechercher les comptes (rôle ADMIN)
+      parameters:
+        - { name: search, in: query, description: Partie du nom ou de l'e-mail, schema: { type: string, maxLength: 254 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        "200":
+          description: Réussite
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Accounts" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /api/admin/users/{id}:
+    patch:
+      tags: [Administration]
+      operationId: setAccountEnabled
+      summary: Désactiver ou réactiver un compte
+      description: Désactiver ferme aussi ses connexions. Le compte d'un administrateur est refusé (409).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: Réussite
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/admin/stats:
+    get:
+      tags: [Administration]
+      operationId: getStats
+      summary: Statistiques anonymes, tous comptes réunis
+      parameters:
+        - { name: days, in: query, description: Aujourd'hui compris, schema: { type: integer, minimum: 1, maximum: 365, default: 30 } }
+      responses:
+        "200":
+          description: Réussite
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Stats" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /api/admin/services:
+    get:
+      tags: [Administration]
+      operationId: getServices
+      summary: État du service IA
+      responses:
+        "200":
+          description: Réussite
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Services" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -353,6 +429,68 @@ components:
               accessToken: { type: string }
               expiresIn: { type: integer, description: Durée en secondes, examples: [900] }
   schemas:
+    Account:
+      type: object
+      required: [id, username, email, role, enabled, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [USER, ADMIN, MLOPS] }
+        enabled: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    Accounts:
+      type: object
+      required: [items, total]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Account" } }
+        total: { type: integer }
+    Services:
+      type: object
+      required: [aiAvailable]
+      properties:
+        aiAvailable: { type: boolean }
+        modelVersion: { type: string }
+    Stats:
+      type: object
+      required: [days, users, perDay, classes, alerts, models]
+      properties:
+        days: { type: integer }
+        users:
+          type: object
+          required: [total, disabled, active]
+          properties:
+            total: { type: integer }
+            disabled: { type: integer }
+            active: { type: integer, description: Comptes avec au moins une analyse sur la période }
+        perDay:
+          type: array
+          items:
+            type: object
+            required: [date, image, video, live, failed]
+            properties:
+              date: { type: string, format: date }
+              image: { type: integer }
+              video: { type: integer }
+              live: { type: integer }
+              failed: { type: integer, description: Déjà compris dans les trois autres nombres }
+        classes: { type: array, maxItems: 10, items: { $ref: "#/components/schemas/Count" } }
+        alerts: { type: array, items: { $ref: "#/components/schemas/Count" } }
+        models:
+          type: array
+          items:
+            type: object
+            required: [version, sessions]
+            properties:
+              version: { type: string }
+              sessions: { type: integer }
+              avgLatencyMs: { type: number }
+    Count:
+      type: object
+      required: [name, count]
+      properties:
+        name: { type: string }
+        count: { type: integer }
     AnalysisType: { type: string, enum: [IMAGE, VIDEO, LIVE] }
     User:
       type: object

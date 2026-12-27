@@ -58,3 +58,30 @@ export interface SessionDetail {
   detections: Detection[]
   alerts: Alert[]
 }
+
+export interface Account extends User {
+  enabled: boolean
+  createdAt: string
+}
+
+export interface ServicesState {
+  aiAvailable: boolean
+  modelVersion?: string
+}
+
+export interface DayStats {
+  date: string
+  image: number
+  video: number
+  live: number
+  failed: number
+}
+
+export interface Stats {
+  days: number
+  users: { total: number; disabled: number; active: number }
+  perDay: DayStats[]
+  classes: { name: string; count: number }[]
+  alerts: { name: RiskLevel; count: number }[]
+  models: { version: string; sessions: number; avgLatencyMs?: number }[]
+}

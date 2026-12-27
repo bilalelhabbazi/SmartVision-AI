@@ -71,6 +71,19 @@ public class AiClient {
         }
     }
 
+    private record Health(String modelVersion) {
+    }
+
+    /** Version du modèle chargé, ou null si le service IA ne répond pas ou n'a pas de modèle. */
+    public String modelVersion() {
+        try {
+            Health health = queries.get().uri("/health").retrieve().body(Health.class);
+            return health == null ? null : health.modelVersion();
+        } catch (RestClientException e) {
+            return null;
+        }
+    }
+
     /** Refus du service IA (4xx, file pleine) : message transmis. Toute autre panne : 503. */
     private static <T> T call(Supplier<T> request) {
         try {

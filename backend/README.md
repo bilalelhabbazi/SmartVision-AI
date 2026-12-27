@@ -12,6 +12,7 @@ Contrat : [`docs/api/backend.openapi.yaml`](../docs/api/backend.openapi.yaml).
 | `session` | Sessions, résultats, historique, route interne, tâches planifiées |
 | `media` | Contrôle du type réel, stockage des fichiers |
 | `ai` | Appels au service IA |
+| `admin` | Comptes, statistiques anonymes, état des services (rôle ADMIN) |
 | `config` | Sécurité et réglages |
 | `common` | Erreurs `{code, message}` |
 
@@ -31,8 +32,21 @@ Depuis la racine du dépôt :
 Dans Swagger : appeler `/api/auth/register`, puis `/api/auth/login`, copier `accessToken`
 dans le bouton **Authorize**.
 
+## Premier administrateur
+
+L'application ne peut pas donner ce rôle : il faut un accès au PC. Créer d'abord le compte dans l'application, puis :
+
+```powershell
+docker compose exec postgres sh /scripts/role.sh adresse@exemple.com ADMIN
+```
+
+Recharger la page : le menu « Administration » apparaît. `USER` à la place de `ADMIN` retire le rôle.
+
 ## Règles appliquées
 
+- **Administration :** les comptes et des totaux anonymes seulement, jamais les analyses ni les médias. Un compte
+  désactivé est déconnecté aussitôt ; un direct déjà ouvert continue jusqu'à sa fermeture. Le compte d'un
+  administrateur ne peut pas être désactivé depuis l'application.
 - **Jetons :** accès valable 15 minutes ; renouvellement valable 7 jours, dans un cookie
   HttpOnly, remplacé à chaque utilisation. Un ancien jeton réutilisé ferme toutes les connexions.
 - **Connexion :** 5 échecs au maximum par e-mail en 15 minutes. Le compteur est en

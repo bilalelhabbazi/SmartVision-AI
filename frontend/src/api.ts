@@ -1,4 +1,4 @@
-import type { AnalysisType, Preferences, Session, SessionDetail, User } from './types'
+import type { Account, AnalysisType, Preferences, ServicesState, Session, SessionDetail, Stats, User } from './types'
 
 export class ApiError extends Error {
   constructor(
@@ -138,4 +138,13 @@ export const api = {
   deleteSession: async (id: string) => {
     await request('DELETE', `/sessions/${id}`)
   },
+
+  adminServices: () => json<ServicesState>('GET', '/admin/services'),
+  adminStats: (days: number) => json<Stats>('GET', `/admin/stats?days=${days}`),
+  adminUsers: (search: string, page: number, size: number) =>
+    json<{ items: Account[]; total: number }>(
+      'GET',
+      `/admin/users?search=${encodeURIComponent(search)}&page=${page}&size=${size}`,
+    ),
+  adminSetEnabled: (id: string, enabled: boolean) => json<Account>('PATCH', `/admin/users/${id}`, { enabled }),
 }
