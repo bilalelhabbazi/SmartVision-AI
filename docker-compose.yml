@@ -125,6 +125,18 @@ services:
     command: tunnel --no-autoupdate --url http://frontend:8080
     mem_limit: 128m
 
+  # Même usage que « tunnel », avec un compte ngrok gratuit : adresse fixe, 1 Go par mois
+  ngrok:
+    image: ngrok/ngrok:3.39.17-alpine
+    profiles: ["ngrok"]
+    depends_on:
+      frontend:
+        condition: service_healthy
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    command: http frontend:8080 --log stdout --log-format logfmt
+    mem_limit: 128m
+
   mlflow:
     build: ./infra/mlflow
     image: smartvision/mlflow:3.18.2

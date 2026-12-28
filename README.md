@@ -53,6 +53,17 @@ au réseau Wi-Fi local, avec un certificat créé sur le PC :
 Si le téléphone n'arrive pas à se connecter, le pare-feu de Windows bloque peut-être le
 port 8443 sur les réseaux publics : passer le Wi-Fi en réseau privé.
 
+### Démonstration par internet
+
+1. Créer un compte gratuit sur ngrok.com et copier son « Authtoken » dans `NGROK_AUTHTOKEN` du fichier `.env`.
+2. `docker compose --profile ngrok up -d ngrok`
+3. Lire l'adresse : `docker compose logs ngrok | Select-String "url="`. Sur le téléphone, choisir « Visit Site ».
+4. Arrêter après la démonstration : `docker compose --profile ngrok stop ngrok`. Tant qu'il est en marche, toute
+   personne qui a le lien peut ouvrir l'application.
+
+Le compte gratuit est limité à 1 Go par mois. Le profil `tunnel` (Cloudflare, sans compte) est une autre solution ;
+le 28 décembre 2026, ses nouvelles adresses ne fonctionnaient pas.
+
 Les bases et leurs mots de passe sont créés au premier démarrage. Modifier ensuite `.env`
 ne change pas les mots de passe déjà enregistrés dans PostgreSQL.
 
