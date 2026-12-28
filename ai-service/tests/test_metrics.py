@@ -73,7 +73,11 @@ def test_video_en_echec(client):  # noqa: F811
     r = client.post("/videos", data={"sessionId": session}, files={"file": ("v.mp4", broken, "video/mp4")})
     assert r.status_code == 202
     end = time.monotonic() + 10
-    while not gain(before, after := read(client), "smartvision_videos_total", "ECHEC") and time.monotonic() < end:
+    # Une lecture pendant la fin de l'analyse peut voir l'échec et la vidéo encore en attente : attendre les deux
+    while time.monotonic() < end:
+        after = read(client)
+        if gain(before, after, "smartvision_videos_total", "ECHEC") and not after["smartvision_videos_pending",]:
+            break
         time.sleep(0.02)
     assert gain(before, after, "smartvision_videos_total", "ECHEC") == 1
     assert after["smartvision_videos_pending",] == 0
